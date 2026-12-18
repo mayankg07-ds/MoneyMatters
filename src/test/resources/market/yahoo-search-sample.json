@@ -1,0 +1,19 @@
+{
+  "explains": [],
+  "count": 11,
+  "quotes": [
+    { "exchange": "NYQ", "shortname": "HDFC Bank Limited", "quoteType": "EQUITY", "symbol": "HDB" },
+    { "exchange": "BSE", "shortname": "HDFC BANK LTD.", "quoteType": "EQUITY", "symbol": "HDFCBANK.BO" },
+    { "exchange": "NSI", "shortname": "HDFC BANK LTD", "quoteType": "EQUITY", "symbol": "HDFCBANK.NS" },
+    { "exchange": "NSI", "shortname": "MAHINDRA & MAHINDRA LTD", "quoteType": "EQUITY", "symbol": "M&M.NS" },
+    { "exchange": "NSI", "longname": "Bajaj Auto Limited", "quoteType": "EQUITY", "symbol": "BAJAJ-AUTO.NS" },
+    { "exchange": "BSE", "shortname": "RELIANCE INDUSTRIES", "quoteType": "EQUITY", "symbol": "500325.BO" },
+    { "exchange": "NSI", "shortname": "NIFTY 50", "quoteType": "INDEX", "symbol": "^NSEI" },
+    { "exchange": "NMS", "shortname": "Apple Inc.            ", "quoteType": "EQUITY", "symbol": "AAPL" },
+    { "exchange": "CME", "shortname": "Apple Inc Stock Futures", "quoteType": "FUTURE", "symbol": "SAAPL=F" },
+    { "exchange": "TOR", "shortname": "APPLE CDR (CAD HEDGED)", "quoteType": "EQUITY", "symbol": "AAPL.TO" },
+    { "exchange": "PCX", "shortname": "SPDR S&P 500", "quoteType": "ETF", "symbol": "SPY" },
+    { "exchange": "NSI", "shortname": "HDFC GOLD ETF", "quoteType": "ETF", "symbol": "HDFCGOLD.NS" }
+  ],
+  "news": []
+}

@@ -43,6 +43,19 @@ export const pricesApi = {
   getDetails: (symbol, exchange) => API.get(`/portfolio/prices/details/${symbol}`, { params: { exchange } }),
 };
 
+// ─── Markets ───
+export const marketApi = {
+  search: (q, { limit = 10, signal } = {}) => API.get('/market/search', { params: { q, limit }, signal }),
+  resolve: (symbol) => API.get('/market/resolve', { params: { symbol } }),
+};
+
+// ─── Watchlist ───
+export const watchlistApi = {
+  list: ({ quotes = true } = {}) => API.get('/watchlist', { params: { quotes } }),
+  add: (symbol) => API.post('/watchlist', { symbol }),
+  remove: (symbol) => API.delete('/watchlist', { params: { symbol } }),
+};
+
 // ─── Calculators ───
 export const calculatorsApi = {
   sipStepup: (data) => API.post('/calculators/sip-stepup/calculate', data),

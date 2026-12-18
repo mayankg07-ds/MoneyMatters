@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { ArrowRight, PlayCircle } from 'lucide-react';
 import wolfImage from '../../assets/WolfofWallStreet.png';
+import { useAuthNav, scrollToSection } from './useAuthNav';
 
 const containerVariants = {
     hidden: { opacity: 0 },
@@ -16,6 +17,7 @@ const itemVariants = {
 };
 
 export default function LandingHero() {
+    const { goTo } = useAuthNav();
     return (
         <section style={{
             padding: 'var(--section-pad-lg)',
@@ -81,11 +83,11 @@ export default function LandingHero() {
                     </motion.p>
 
                     <motion.div variants={itemVariants} style={{ display: 'flex', gap: '16px', marginBottom: '48px' }}>
-                        <button className="land-btn land-btn-primary" style={{ height: '52px', fontSize: '16px', padding: '0 32px' }}>
+                        <button className="land-btn land-btn-primary" style={{ height: '52px', fontSize: '16px', padding: '0 32px' }} onClick={() => goTo('/calculators')}>
                             Start Calculating <ArrowRight size={18} style={{ marginLeft: '8px' }} />
                         </button>
-                        <button className="land-btn land-btn-ghost" style={{ height: '52px', fontSize: '16px', padding: '0 32px' }}>
-                            ◎ Watch Demo
+                        <button className="land-btn land-btn-ghost" style={{ height: '52px', fontSize: '16px', padding: '0 32px' }} onClick={() => scrollToSection('portfolio')}>
+                            ◎ See Portfolio Tracker
                         </button>
                     </motion.div>
 
@@ -96,9 +98,9 @@ export default function LandingHero() {
                         gap: '40px'
                     }}>
                         {[
-                            { val: '12,000+', lbl: 'Users' },
-                            { val: '₹847 Cr+', lbl: 'Tracked' },
-                            { val: '99.8%', lbl: 'Accuracy' }
+                            { val: '9', lbl: 'Calculators' },
+                            { val: '₹0', lbl: 'Cost' },
+                            { val: 'NSE + BSE', lbl: 'Coverage' }
                         ].map((stat, i) => (
                             <div key={i}>
                                 <div className="font-display" style={{ fontSize: '22px', fontWeight: 700, color: '#fff', marginBottom: '4px' }}>{stat.val}</div>

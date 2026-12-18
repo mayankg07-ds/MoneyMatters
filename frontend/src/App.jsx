@@ -19,6 +19,8 @@ import FDCalculator from './pages/calculators/FDCalculator';
 import RDCalculator from './pages/calculators/RDCalculator';
 import PPFCalculator from './pages/calculators/PPFCalculator';
 import Settings from './pages/Settings';
+import Markets from './pages/Markets';
+import StockDetail from './pages/StockDetail';
 
 function ProtectedRoute({ children }) {
   const { isSignedIn, isLoaded } = useAuth();
@@ -30,7 +32,7 @@ function ProtectedRoute({ children }) {
 function AppLayout() {
   useAxiosInterceptor();
   const location = useLocation();
-  if (location.pathname === '/login') return null;
+  if (location.pathname === '/login' || location.pathname === '/') return null;
 
   return (
     <div className="app-layout">
@@ -40,6 +42,8 @@ function AppLayout() {
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="/portfolio" element={<ProtectedRoute><Portfolio /></ProtectedRoute>} />
           <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
+          <Route path="/markets" element={<ProtectedRoute><Markets /></ProtectedRoute>} />
+          <Route path="/markets/stock/:symbol" element={<ProtectedRoute><StockDetail /></ProtectedRoute>} />
           <Route path="/transactions" element={<ProtectedRoute><Transactions /></ProtectedRoute>} />
           <Route path="/calculators" element={<ProtectedRoute><Calculators /></ProtectedRoute>} />
           <Route path="/calculators/sip" element={<ProtectedRoute><SIPCalculator /></ProtectedRoute>} />
@@ -64,6 +68,7 @@ export default function App() {
     <BrowserRouter>
       <ToastProvider>
         <Routes>
+          <Route path="/" element={<Login />} />
           <Route path="/login" element={<Login />} />
           <Route path="/*" element={<AppLayout />} />
         </Routes>

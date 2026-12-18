@@ -1,46 +1,54 @@
 import { motion } from 'framer-motion';
+import { useAuthNav } from './useAuthNav';
 import { LineChart, Home, Briefcase, Landmark, RefreshCw, FileText, ArrowRight } from 'lucide-react';
 
 const calculators = [
     {
         icon: <LineChart size={24} color="var(--land-accent-green)" />,
         name: "SIP Step-Up Calculator",
+        path: "/calculators/sip",
         desc: "Plan your wealth with increasing monthly SIPs that grow with your income.",
         formula: "FVA = PMT × [(1+r)ⁿ-1]/r"
     },
     {
         icon: <Home size={24} color="var(--land-accent-green)" />,
         name: "Loan Analyzer (Smart EMI)",
+        path: "/calculators/loan",
         desc: "Know every rupee of your loan — EMI, amortization, total interest, and more.",
         formula: "EMI = P[r(1+r)ⁿ] / [(1+r)ⁿ-1]"
     },
     {
         icon: <Briefcase size={24} color="var(--land-accent-green)" />,
         name: "Retirement Planner",
+        path: "/calculators/retirement",
         desc: "Model your retirement corpus with inflation-adjusted goals.",
         formula: "PVA = PMT × [1-(1+r)⁻ⁿ]/r"
     },
     {
         icon: <Landmark size={24} color="var(--land-accent-green)" />,
         name: "FD Calculator",
+        path: "/calculators/fd",
         desc: "See exactly what your fixed deposit earns with quarterly compounding.",
         formula: "A = P(1+r/n)^(nt)"
     },
     {
         icon: <RefreshCw size={24} color="var(--land-accent-green)" />,
         name: "RD Calculator",
+        path: "/calculators/rd",
         desc: "Calculate recurring deposit maturity with monthly compounding.",
         formula: "FVA = PMT[(1+r)ⁿ-1]/r"
     },
     {
         icon: <FileText size={24} color="var(--land-accent-green)" />,
         name: "PPF Calculator",
+        path: "/calculators/ppf",
         desc: "Model your PPF maturity with the Section 80C tax advantage.",
         formula: "Fixed 7.1% p.a. Compounded Yrly"
     }
 ];
 
 export default function LandingCalculators() {
+    const { goTo } = useAuthNav();
     return (
         <section id="calculators" style={{ padding: 'var(--section-pad-md)' }}>
             <div className="landing-container">
@@ -82,6 +90,7 @@ export default function LandingCalculators() {
                             viewport={{ once: true }}
                             transition={{ delay: i * 0.08, duration: 0.5 }}
                             className="calc-card"
+                            onClick={() => goTo(calc.path)}
                             style={{
                                 background: 'var(--land-bg-card)',
                                 border: '1px solid var(--land-border-subtle)',
@@ -149,7 +158,7 @@ export default function LandingCalculators() {
                                 {calc.formula}
                             </div>
 
-                            <a href="#" style={{
+                            <a href={calc.path} onClick={(e) => { e.preventDefault(); e.stopPropagation(); goTo(calc.path); }} style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '8px',

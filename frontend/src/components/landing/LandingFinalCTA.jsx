@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
+import { useAuthNav } from './useAuthNav';
 
 export default function LandingFinalCTA() {
+    const { goTo, isSignedIn } = useAuthNav();
     return (
         <section style={{
             padding: 'var(--section-pad-lg)',
@@ -27,7 +29,7 @@ export default function LandingFinalCTA() {
                     transition={{ delay: 0.1 }}
                     style={{ color: 'var(--land-text-secondary)', fontSize: '20px', maxWidth: '600px', margin: '0 auto 48px auto', lineHeight: 1.6 }}
                 >
-                    Join thousands of investors using MoneyMatters to make smarter, faster, and more profitable financial decisions.
+                    Track your holdings, measure real returns with XIRR, and plan every rupee with free calculators built for Indian investors.
                 </motion.p>
 
                 <motion.div
@@ -37,15 +39,25 @@ export default function LandingFinalCTA() {
                     transition={{ delay: 0.2 }}
                     style={{ display: 'flex', gap: '16px', justifyContent: 'center', marginBottom: '40px' }}
                 >
-                    <button className="land-btn land-btn-primary" style={{ height: '56px', fontSize: '18px', padding: '0 40px' }}>
-                        Create Free Account <ArrowRight size={20} style={{ marginLeft: '8px' }} />
-                    </button>
-                    <button className="land-btn land-btn-ghost" style={{ height: '56px', fontSize: '18px', padding: '0 40px' }}>
+                    {!isSignedIn && (
+                        <button
+                            className="land-btn land-btn-primary"
+                            style={{ height: '56px', fontSize: '18px', padding: '0 40px' }}
+                            onClick={() => goTo('/dashboard', { signUp: true })}
+                        >
+                            Create Free Account <ArrowRight size={20} style={{ marginLeft: '8px' }} />
+                        </button>
+                    )}
+                    <button
+                        className={`land-btn ${isSignedIn ? 'land-btn-primary' : 'land-btn-ghost'}`}
+                        style={{ height: '56px', fontSize: '18px', padding: '0 40px' }}
+                        onClick={() => goTo('/calculators')}
+                    >
                         Explore Calculators
                     </button>
                 </motion.div>
 
-                <motion.div
+                {!isSignedIn && <motion.div
                     initial={{ opacity: 0 }}
                     whileInView={{ opacity: 1 }}
                     viewport={{ once: true }}
@@ -55,7 +67,7 @@ export default function LandingFinalCTA() {
                     <span>✦ No credit card required</span>
                     <span>✦ Free forever</span>
                     <span>✦ 60-second setup</span>
-                </motion.div>
+                </motion.div>}
             </div>
         </section>
     );

@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import GradientText from '../GradientText';
+import { useAuthNav } from './useAuthNav';
 import '../Sidebar.css'; // Just for the brand icon fallback if needed
 import '../../pages/Landing.css';
 
 export default function LandingNavbar({ clerkSignInSlot }) {
     const [scrolled, setScrolled] = useState(false);
+    const { goTo } = useAuthNav();
 
     useEffect(() => {
         const handleScroll = () => setScrolled(window.scrollY > 80);
@@ -37,7 +39,10 @@ export default function LandingNavbar({ clerkSignInSlot }) {
             }}
         >
             <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                <div
+                    style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
+                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                >
                     {/* Logo ◈ symbol in #10b981 + "MoneyMatters" */}
                     <span style={{ color: '#10b981', fontSize: '24px', lineHeight: 1 }}>◈</span>
                     <span className="font-display" style={{ fontWeight: 700, fontSize: '20px', color: '#fff', letterSpacing: '0.5px' }}>
@@ -47,10 +52,11 @@ export default function LandingNavbar({ clerkSignInSlot }) {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '32px' }} className="nav-links-container">
-                {['Calculators', 'Portfolio', 'Analytics', 'Docs'].map(link => (
+                {['Calculators', 'Portfolio', 'Markets', 'Docs'].map(link => (
                     <a
                         key={link}
-                        href={`#${link.toLowerCase()}`}
+                        href={link === 'Markets' ? '/markets' : `#${link.toLowerCase()}`}
+                        onClick={link === 'Markets' ? (e) => { e.preventDefault(); goTo('/markets'); } : undefined}
                         style={{
                             fontSize: '14px',
                             color: 'var(--land-text-secondary)',

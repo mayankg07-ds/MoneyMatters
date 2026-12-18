@@ -7,6 +7,7 @@ import {
     PieChart,
     Calculator,
     BarChart3,
+    CandlestickChart,
     ArrowLeftRight,
     Settings,
     LogOut,
@@ -18,6 +19,7 @@ const navItems = [
     { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { path: '/portfolio', label: 'Portfolio', icon: PieChart },
     { path: '/calculators', label: 'Calculators', icon: Calculator },
+    { path: '/markets', label: 'Markets', icon: CandlestickChart },
     { path: '/analytics', label: 'Analytics', icon: BarChart3 },
     { path: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
 ];
@@ -32,6 +34,7 @@ export default function Sidebar() {
 
     const isActive = (path) => {
         if (path === '/calculators') return location.pathname.startsWith('/calculators');
+        if (path === '/markets') return location.pathname.startsWith('/markets');
         return location.pathname === path;
     };
 
@@ -53,7 +56,7 @@ export default function Sidebar() {
 
             <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
                 <div className="sidebar-brand">
-                    <NavLink to="/dashboard" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', textDecoration: 'none', gap: '8px' }} onClick={closeMobile}>
+                    <NavLink to="/" title="Back to home" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', textDecoration: 'none', gap: '8px' }} onClick={closeMobile}>
                         <span style={{ color: '#10b981', fontSize: '24px', lineHeight: 1 }}>◈</span>
                         <span className="font-display" style={{ fontWeight: 700, fontSize: '20px', color: '#fff', letterSpacing: '0.5px' }}>
                             MoneyMatters

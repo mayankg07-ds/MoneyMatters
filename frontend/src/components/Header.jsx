@@ -1,7 +1,12 @@
 import { Search, Bell } from 'lucide-react';
+import { useUser } from '@clerk/react';
 import './Header.css';
 
 export default function Header({ title, subtitle, actions }) {
+    const { user } = useUser();
+    const displayName = user?.fullName || user?.firstName || user?.username || 'User';
+    const initials = displayName.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase();
+
     return (
         <header className="top-header">
             <div className="header-left">
@@ -18,8 +23,10 @@ export default function Header({ title, subtitle, actions }) {
                     <Bell size={18} />
                     <span className="notif-dot"></span>
                 </button>
-                <div className="header-avatar">
-                    <span>AM</span>
+                <div className="header-avatar" title={displayName}>
+                    {user?.imageUrl && user?.hasImage
+                        ? <img src={user.imageUrl} alt={displayName} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+                        : <span>{initials}</span>}
                 </div>
             </div>
         </header>

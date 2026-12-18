@@ -48,6 +48,17 @@ const StatItem = ({ end, suffix, label }) => {
     );
 };
 
+const StaticStat = ({ value, label }) => (
+    <div style={{ textAlign: 'center' }}>
+        <div className="font-display" style={{ fontSize: '48px', fontWeight: 700, color: 'var(--land-accent-green)', marginBottom: '8px' }}>
+            {value}
+        </div>
+        <div style={{ fontSize: '13px', color: 'var(--land-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+            {label}
+        </div>
+    </div>
+);
+
 export default function LandingStatsBar() {
     return (
         <section style={{
@@ -62,18 +73,11 @@ export default function LandingStatsBar() {
                     gridTemplateColumns: 'repeat(4, 1fr)',
                     gap: '24px'
                 }}>
-                    {/* Static values mapped to useCountUp */}
-                    <StatItem end={12000} suffix="+" label="Active Users" />
-                    <StatItem end={847} suffix=" Cr+" label="Wealth Tracked" />
-                    <StatItem end={6} suffix="" label="Free Tools Forever" />
-                    <div style={{ textAlign: 'center' }}>
-                        <div className="font-display" style={{ fontSize: '48px', fontWeight: 700, color: 'var(--land-accent-green)', marginBottom: '8px' }}>
-                            99.8%
-                        </div>
-                        <div style={{ fontSize: '13px', color: 'var(--land-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-                            Accuracy
-                        </div>
-                    </div>
+                    {/* Product facts only — no user/usage claims */}
+                    <StatItem end={9} suffix="" label="Financial Calculators" />
+                    <StaticStat value="₹0" label="Cost to Use" />
+                    <StatItem end={15} suffix=" min" label="NSE & BSE Price Refresh" />
+                    <StaticStat value="XIRR" label="True Annualised Returns" />
                 </div>
             </div>
         </section>

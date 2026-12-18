@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
     Building2, TrendingUp, Wallet, ArrowUpRight,
     Search, Plus, RefreshCw, MoreVertical,
@@ -25,15 +26,26 @@ export default function Portfolio() {
     const [searchTerm, setSearchTerm] = useState('');
     const [filterType, setFilterType] = useState('ALL');
     const [currentPage, setCurrentPage] = useState(1);
-    const [showModal, setShowModal] = useState(false);
+    // "Add to Portfolio" on a Markets stock page navigates here with { state: { prefill } }:
+    // open the Add Holding modal with those fields filled in.
+    const location = useLocation();
+    const navigate = useNavigate();
+    const prefill = location.state?.prefill;
+    const [showModal, setShowModal] = useState(Boolean(prefill));
     const [editingHolding, setEditingHolding] = useState(null);
     const [sortKey, setSortKey] = useState(null);
     const [sortDir, setSortDir] = useState('asc');
     const toast = useToast();
-    const [form, setForm] = useState({
+    const [form, setForm] = useState(() => ({
         assetType: 'STOCK', assetName: '', assetSymbol: '',
         exchange: 'NSE', quantity: '', avgBuyPrice: '', purchaseDate: '',
-    });
+        ...prefill,
+    }));
+
+    // drop the prefill from history so a refresh / back doesn't reopen the modal
+    useEffect(() => {
+        if (location.state?.prefill) navigate(location.pathname, { replace: true, state: null });
+    }, [location, navigate]);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [suggestions, setSuggestions] = useState([]);
     const [activeField, setActiveField] = useState(null);

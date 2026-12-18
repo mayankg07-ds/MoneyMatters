@@ -1,7 +1,14 @@
+import { useUser } from '@clerk/react';
 import Header from '../components/Header';
 import { Settings as SettingsIcon, User, Bell, Shield, Palette, Globe } from 'lucide-react';
 
 export default function Settings() {
+    const { user } = useUser();
+    const fullName = user?.fullName || user?.firstName || user?.username || 'User';
+    const initials = fullName.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase();
+    const email = user?.primaryEmailAddress?.emailAddress || '';
+    const phone = user?.primaryPhoneNumber?.phoneNumber || '';
+
     return (
         <>
             <Header title="Settings" subtitle="Manage your account and preferences" />
@@ -10,16 +17,22 @@ export default function Settings() {
                     <div className="card">
                         <div className="card-header"><h3><User size={18} style={{ marginRight: 8, verticalAlign: 'middle' }} />Profile</h3></div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 24 }}>
-                            <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'linear-gradient(135deg, #ff8a65, #ff6e40)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', fontWeight: 700, color: '#fff' }}>AM</div>
+                            <div style={{ width: 72, height: 72, borderRadius: '50%', overflow: 'hidden', background: 'linear-gradient(135deg, #ff8a65, #ff6e40)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', fontWeight: 700, color: '#fff' }}>
+                                {user?.hasImage
+                                    ? <img src={user.imageUrl} alt={fullName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                    : initials}
+                            </div>
                             <div>
-                                <div style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--text-heading)' }}>Alex Morgan</div>
-                                <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>alex.morgan@email.com</div>
+                                <div style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--text-heading)' }}>{fullName}</div>
+                                <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{email}</div>
                                 <span className="stat-badge positive" style={{ marginTop: 6 }}>Pro Investor</span>
                             </div>
                         </div>
-                        <div className="input-group"><label>Full Name</label><input className="input-field" defaultValue="Alex Morgan" /></div>
-                        <div className="input-group"><label>Email</label><input className="input-field" defaultValue="alex.morgan@email.com" /></div>
-                        <div className="input-group"><label>Phone</label><input className="input-field" defaultValue="+91 98765 43210" /></div>
+                        <div key={user?.id}>
+                            <div className="input-group"><label>Full Name</label><input className="input-field" defaultValue={user?.fullName || ''} /></div>
+                            <div className="input-group"><label>Email</label><input className="input-field" defaultValue={email} readOnly /></div>
+                            <div className="input-group"><label>Phone</label><input className="input-field" defaultValue={phone} placeholder="+91 XXXXX XXXXX" /></div>
+                        </div>
                         <button className="btn btn-primary" style={{ marginTop: 8 }}>Save Changes</button>
                     </div>
 

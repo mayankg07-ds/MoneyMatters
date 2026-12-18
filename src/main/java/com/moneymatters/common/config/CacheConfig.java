@@ -14,7 +14,8 @@ public class CacheConfig {
     public CacheManager cacheManager() {
         return new ConcurrentMapCacheManager(
             "stockPrices", "portfolioAnalytics",
-            "stockFundamentals", "aiPortfolioAnalysis"
+            "stockFundamentals", "aiPortfolioAnalysis",
+            "marketSearch", "marketResolve"
         );
     }
 }

@@ -9,6 +9,7 @@ import {
     CategoryScale, LinearScale, PointElement,
     LineElement, Filler, Tooltip,
 } from 'chart.js';
+import { useUser } from '@clerk/react';
 import Header from '../components/Header';
 import { holdingsApi, transactionsApi, analyticsApi } from '../services/api';
 
@@ -26,6 +27,8 @@ const formatPercent = (v) => {
 };
 
 export default function Dashboard() {
+    const { user } = useUser();
+    const firstName = user?.firstName || user?.fullName?.split(' ')[0] || user?.username || '';
     const [summary, setSummary] = useState(null);
     const [holdings, setHoldings] = useState([]);
     const [transactions, setTransactions] = useState([]);
@@ -108,7 +111,7 @@ export default function Dashboard() {
     return (
         <>
             <Header
-                title="Welcome back, Alex!"
+                title={firstName ? `Welcome back, ${firstName}!` : 'Welcome back!'}
                 subtitle="Here's what's happening with your portfolio today."
                 actions={
                     <>
