@@ -1,9 +1,9 @@
-import { useUser } from '@clerk/react';
+import { useAppUser } from '../demo/demoMode';
 import Header from '../components/Header';
 import { Settings as SettingsIcon, User, Bell, Shield, Palette, Globe } from 'lucide-react';
 
 export default function Settings() {
-    const { user } = useUser();
+    const { user } = useAppUser();
     const fullName = user?.fullName || user?.firstName || user?.username || 'User';
     const initials = fullName.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase();
     const email = user?.primaryEmailAddress?.emailAddress || '';
@@ -17,7 +17,7 @@ export default function Settings() {
                     <div className="card">
                         <div className="card-header"><h3><User size={18} style={{ marginRight: 8, verticalAlign: 'middle' }} />Profile</h3></div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 24 }}>
-                            <div style={{ width: 72, height: 72, borderRadius: '50%', overflow: 'hidden', background: 'linear-gradient(135deg, #ff8a65, #ff6e40)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', fontWeight: 700, color: '#fff' }}>
+                            <div style={{ width: 72, height: 72, borderRadius: '50%', overflow: 'hidden', background: '#0F172A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', fontWeight: 700, color: '#fff' }}>
                                 {user?.hasImage
                                     ? <img src={user.imageUrl} alt={fullName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                     : initials}

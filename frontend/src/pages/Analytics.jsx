@@ -32,7 +32,7 @@ export default function Analytics() {
     const gainers = data?.topGainers || [];
     const losers = data?.topLosers || [];
     const performers = [...gainers.map(g => ({ ...g, t: 'g' })), ...losers.map(l => ({ ...l, t: 'l' }))];
-    const dc = ['#00e5a0', '#7c4dff', '#ffb347', '#ff4c6a', '#00bcd4', '#36a2eb'];
+    const dc = ['#0F172A', '#4B5563', '#9CA3AF', '#374151', '#6B7280', '#D1D5DB'];
 
     if (loading) return (<><Header title="Financial Analytics" /><div className="page-content"><div className="loading-spinner"><div className="spinner"></div></div></div></>);
 
@@ -43,10 +43,10 @@ export default function Analytics() {
             <div className="page-content">
                 <div className="stats-grid">
                     {[
-                        { label: 'XIRR', val: Number(xirr).toFixed(2) + '%', sub: 'Internal Rate of Return', ic: TrendingUp, bg: 'rgba(0,229,160,0.12)', c: '#00e5a0' },
-                        { label: 'CAGR', val: Number(cagr).toFixed(2) + '%', sub: 'Compounded Growth', ic: BarChart3, bg: 'rgba(0,188,212,0.12)', c: '#00bcd4' },
-                        { label: 'Abs. Return', val: fmt(absRet), sub: 'Total Absolute Return', ic: Building2, bg: 'rgba(124,77,255,0.12)', c: '#7c4dff' },
-                        { label: 'Days Invested', val: days.toLocaleString(), sub: 'Since Inception', ic: Clock, bg: 'rgba(255,179,71,0.12)', c: '#ffb347' },
+                        { label: 'XIRR', val: Number(xirr).toFixed(2) + '%', sub: 'Internal Rate of Return', ic: TrendingUp, bg: 'rgba(15, 23, 42,0.12)', c: '#0F172A' },
+                        { label: 'CAGR', val: Number(cagr).toFixed(2) + '%', sub: 'Compounded Growth', ic: BarChart3, bg: 'rgba(156, 163, 175,0.12)', c: '#9CA3AF' },
+                        { label: 'Abs. Return', val: fmt(absRet), sub: 'Total Absolute Return', ic: Building2, bg: 'rgba(75, 85, 99,0.12)', c: '#4B5563' },
+                        { label: 'Days Invested', val: days.toLocaleString(), sub: 'Since Inception', ic: Clock, bg: 'rgba(107, 114, 128,0.12)', c: '#6B7280' },
                     ].map((s, i) => (
                         <div className="stat-card" key={i}>
                             <div className="stat-header"><span className="stat-label">{s.label}</span><div className="stat-icon" style={{ background: s.bg, color: s.c }}><s.ic size={18} /></div></div>
@@ -76,8 +76,8 @@ export default function Analytics() {
                                     const pct = Math.abs(Number(p.gainPercent || 0));
                                     return (<div key={i}><div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                                         <span style={{ fontWeight: 500, fontSize: '0.9rem' }}>{p.assetName || p.assetSymbol}</span>
-                                        <span style={{ fontWeight: 600, color: p.t === 'g' ? '#00e5a0' : '#ff4c6a', fontSize: '0.85rem' }}>{p.t === 'g' ? '+' : '-'}{pct.toFixed(1)}%</span>
-                                    </div><div className="progress-bar"><div className="progress-fill" style={{ width: `${Math.min(pct * 2, 100)}%`, background: p.t === 'g' ? '#00e5a0' : '#ff4c6a' }}></div></div></div>);
+                                        <span style={{ fontWeight: 600, color: p.t === 'g' ? '#059669' : '#DC2626', fontSize: '0.85rem' }}>{p.t === 'g' ? '+' : '-'}{pct.toFixed(1)}%</span>
+                                    </div><div className="progress-bar"><div className="progress-fill" style={{ width: `${Math.min(pct * 2, 100)}%`, background: p.t === 'g' ? '#059669' : '#DC2626' }}></div></div></div>);
                                 })
                             }
                         </div>

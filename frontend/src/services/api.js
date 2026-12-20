@@ -1,10 +1,16 @@
 import axios from 'axios';
+import { isDemo } from '../demo/demoMode';
+import { demoAdapter } from '../demo/demoAdapter';
 
 const API = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8082/api/v1',
   headers: { 'Content-Type': 'application/json' },
   withCredentials: true,
 });
+
+// Demo mode: serve requests from the in-browser sandbox instead of the backend.
+const realAdapter = axios.getAdapter(axios.defaults.adapter);
+API.defaults.adapter = (config) => (isDemo() ? demoAdapter(config, realAdapter) : realAdapter(config));
 
 // ─── Portfolio Holdings ───
 export const holdingsApi = {

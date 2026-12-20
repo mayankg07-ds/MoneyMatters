@@ -10,7 +10,7 @@ import ExplainButton from '../../components/ai/ExplainButton';
 ChartJS.register(ArcElement, Tooltip, Legend);
 
 const fmt = (v) => '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
-const COLORS = ['#00e5a0', '#7c4dff', '#ffb347', '#00bcd4', '#ff4c6a', '#36a2eb'];
+const COLORS = ['#0F172A', '#4B5563', '#9CA3AF', '#374151', '#6B7280', '#D1D5DB'];
 
 const DEFAULT_ASSETS = ['Equity', 'Debt', 'Gold', 'Cash'];
 
@@ -123,7 +123,7 @@ export default function AssetAllocation() {
                                         {i === 0 && <label style={{ fontSize: '0.75rem' }}>Current Value (₹)</label>}
                                         <input className="input-field" type="number" placeholder="0" value={h.currentValue} onChange={e => updateHolding(i, 'currentValue', e.target.value)} />
                                     </div>
-                                    <button className="btn-icon" onClick={() => removeAsset(i)} style={{ borderColor: 'rgba(255,76,106,0.3)', color: '#ff4c6a', height: 38 }}><Trash2 size={14} /></button>
+                                    <button className="btn-icon" onClick={() => removeAsset(i)} style={{ borderColor: 'rgba(220, 38, 38,0.3)', color: '#DC2626', height: 38 }}><Trash2 size={14} /></button>
                                 </div>
                             ))}
                             <button className="btn btn-secondary" style={{ width: '100%', marginBottom: 16 }} onClick={addAsset}><Plus size={14} /> Add Asset Class</button>
@@ -138,7 +138,7 @@ export default function AssetAllocation() {
                                     <input type="range" className="range-slider" min={0} max={100} step={1} value={t.targetPercentage} onChange={e => updateTarget(i, e.target.value)} />
                                 </div>
                             ))}
-                            <div style={{ fontSize: '0.82rem', color: totalTarget === 100 ? '#00e5a0' : '#ff4c6a', fontWeight: 600, marginBottom: 12 }}>
+                            <div style={{ fontSize: '0.82rem', color: totalTarget === 100 ? '#059669' : '#DC2626', fontWeight: 600, marginBottom: 12 }}>
                                 Total: {totalTarget}% {totalTarget !== 100 && '(must be 100%)'}
                             </div>
 
@@ -214,7 +214,7 @@ export default function AssetAllocation() {
                                                     <tr key={i}>
                                                         <td style={{ fontWeight: 500 }}>{a.assetName}</td>
                                                         <td><span className={`badge badge-${a.action?.toLowerCase()}`}>{a.action}</span></td>
-                                                        <td style={{ fontWeight: 600, color: a.action === 'BUY' ? '#00e5a0' : a.action === 'SELL' ? '#ff4c6a' : 'var(--text-secondary)' }}>{fmt(a.amount)}</td>
+                                                        <td style={{ fontWeight: 600, color: a.action === 'BUY' ? '#059669' : a.action === 'SELL' ? '#DC2626' : 'var(--text-secondary)' }}>{fmt(a.amount)}</td>
                                                         <td style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{a.recommendation}</td>
                                                     </tr>
                                                 ))}
@@ -230,7 +230,7 @@ export default function AssetAllocation() {
                             </>
                         ) : (
                             <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300, flexDirection: 'column', gap: 16 }}>
-                                <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(255,179,71,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>⚖️</div>
+                                <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(107, 114, 128,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>⚖️</div>
                                 <p style={{ color: 'var(--text-muted)', fontSize: '1rem' }}>Set your holdings & targets, then click Rebalance</p>
                             </div>
                         )}

@@ -14,10 +14,10 @@ const TICKER_ITEMS = [
 
 export default function LandingTicker() {
     return (
-        <div className="ticker-wrapper" style={{
-            background: 'rgba(16,185,129,0.06)',
-            borderTop: '1px solid rgba(16,185,129,0.15)',
-            borderBottom: '1px solid rgba(16,185,129,0.15)',
+        <div className="ticker-wrapper land-dark" style={{
+            background: '#0F172A',
+            borderTop: '1px solid rgba(var(--land-ink-rgb), 0.15)',
+            borderBottom: '1px solid rgba(var(--land-ink-rgb), 0.15)',
             padding: '14px 0',
             overflow: 'hidden',
             display: 'flex',
@@ -29,7 +29,7 @@ export default function LandingTicker() {
                     <span key={index} className="ticker-item">
                         <span style={{ color: 'var(--land-accent-gold)', margin: '0 12px 0 24px' }}>✦</span>
                         {item}
-                        <span style={{ color: 'rgba(16,185,129,0.3)', margin: '0 0 0 24px' }}>·</span>
+                        <span style={{ color: 'rgba(var(--land-ink-rgb), 0.3)', margin: '0 0 0 24px' }}>·</span>
                     </span>
                 ))}
             </div>

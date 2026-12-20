@@ -50,7 +50,7 @@ const calculators = [
 export default function LandingCalculators() {
     const { goTo } = useAuthNav();
     return (
-        <section id="calculators" style={{ padding: 'var(--section-pad-md)' }}>
+        <section id="calculators" style={{ padding: 'var(--section-pad-md)', background: 'var(--land-bg-secondary)' }}>
             <div className="landing-container">
                 <div style={{ textAlign: 'center', marginBottom: '64px' }}>
                     <div style={{ fontSize: '13px', color: 'var(--land-accent-gold)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '16px', fontWeight: 600 }}>
@@ -102,10 +102,10 @@ export default function LandingCalculators() {
                                 cursor: 'pointer'
                             }}
                             onMouseOver={(e) => {
-                                e.currentTarget.style.background = 'rgba(16,185,129,0.05)';
-                                e.currentTarget.style.borderColor = 'rgba(16,185,129,0.25)';
+                                e.currentTarget.style.background = 'rgba(var(--land-ink-rgb), 0.05)';
+                                e.currentTarget.style.borderColor = 'rgba(var(--land-ink-rgb), 0.25)';
                                 e.currentTarget.style.transform = 'translateY(-4px)';
-                                e.currentTarget.style.boxShadow = '0 20px 40px rgba(0,0,0,0.4), 0 0 30px rgba(16,185,129,0.08)';
+                                e.currentTarget.style.boxShadow = '0 20px 40px rgba(15, 23, 42, 0.12), 0 0 30px rgba(var(--land-ink-rgb), 0.08)';
                                 e.currentTarget.querySelector('.glow-corner').style.opacity = '1';
                             }}
                             onMouseOut={(e) => {
@@ -121,7 +121,7 @@ export default function LandingCalculators() {
                                 position: 'absolute',
                                 top: 0, right: 0,
                                 width: '120px', height: '120px',
-                                background: 'radial-gradient(circle, rgba(16,185,129,0.12), transparent 70%)',
+                                background: 'radial-gradient(circle, rgba(var(--land-ink-rgb), 0.12), transparent 70%)',
                                 opacity: 0,
                                 transition: 'opacity 0.4s ease',
                                 pointerEvents: 'none'
@@ -129,7 +129,7 @@ export default function LandingCalculators() {
 
                             <div style={{
                                 width: '48px', height: '48px',
-                                background: 'rgba(16,185,129,0.1)',
+                                background: 'rgba(var(--land-ink-rgb), 0.1)',
                                 borderRadius: '12px',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 marginBottom: '24px'
@@ -137,7 +137,7 @@ export default function LandingCalculators() {
                                 {calc.icon}
                             </div>
 
-                            <h3 className="font-display" style={{ fontSize: '20px', fontWeight: 600, marginBottom: '12px', color: '#fff' }}>
+                            <h3 className="font-display" style={{ fontSize: '20px', fontWeight: 600, marginBottom: '12px', color: 'var(--land-text-primary)' }}>
                                 {calc.name}
                             </h3>
 
@@ -147,11 +147,11 @@ export default function LandingCalculators() {
 
                             <div className="font-mono" style={{
                                 fontSize: '12px',
-                                color: 'rgba(16,185,129,0.7)',
+                                color: 'rgba(var(--land-ink-rgb), 0.7)',
                                 padding: '10px 14px',
-                                background: 'rgba(16,185,129,0.05)',
+                                background: 'rgba(var(--land-ink-rgb), 0.05)',
                                 borderRadius: '6px',
-                                borderLeft: '2px solid rgba(16,185,129,0.3)',
+                                borderLeft: '2px solid rgba(var(--land-ink-rgb), 0.3)',
                                 marginBottom: '24px',
                                 letterSpacing: '0.05em'
                             }}>

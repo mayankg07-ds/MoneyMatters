@@ -17,7 +17,7 @@ const formatCurrency = (v) => {
 };
 
 const ASSET_TYPES = ['ALL', 'STOCK', 'MUTUAL_FUND', 'ETF', 'BOND', 'GOLD'];
-const iconColors = ['#36a2eb', '#ff6e40', '#7c4dff', '#00e5a0', '#ffb347', '#ff4c6a', '#00bcd4'];
+const iconColors = ['#0F172A', '#374151', '#4B5563', '#6B7280', '#1E293B', '#9CA3AF', '#374151'];
 
 export default function Portfolio() {
     const [holdings, setHoldings] = useState([]);
@@ -189,7 +189,7 @@ export default function Portfolio() {
                     <div className="stat-card">
                         <div className="stat-header">
                             <span className="stat-label">Total Portfolio Value</span>
-                            <div className="stat-icon" style={{ background: 'rgba(0,188,212,0.12)', color: '#00bcd4' }}><Building2 size={18} /></div>
+                            <div className="stat-icon" style={{ background: 'rgba(156, 163, 175,0.12)', color: '#9CA3AF' }}><Building2 size={18} /></div>
                         </div>
                         <div className="stat-value">{formatCurrency(currentValue)}</div>
                         <span className="stat-badge positive">↑ {formatCurrency(Math.abs(totalGain))} today</span>
@@ -197,9 +197,9 @@ export default function Portfolio() {
                     <div className="stat-card">
                         <div className="stat-header">
                             <span className="stat-label">Total Profit</span>
-                            <div className="stat-icon" style={{ background: totalGain >= 0 ? 'rgba(0,229,160,0.12)' : 'rgba(255,76,106,0.12)', color: totalGain >= 0 ? '#00e5a0' : '#ff4c6a' }}><TrendingUp size={18} /></div>
+                            <div className="stat-icon" style={{ background: totalGain >= 0 ? 'rgba(5, 150, 105,0.12)' : 'rgba(220, 38, 38,0.12)', color: totalGain >= 0 ? '#059669' : '#DC2626' }}><TrendingUp size={18} /></div>
                         </div>
-                        <div className="stat-value" style={{ color: totalGain >= 0 ? '#00e5a0' : '#ff4c6a' }}>
+                        <div className="stat-value" style={{ color: totalGain >= 0 ? '#059669' : '#DC2626' }}>
                             {totalGain >= 0 ? '+' : ''}{formatCurrency(totalGain)}
                         </div>
                         <div className="stat-sub">All Time</div>
@@ -207,7 +207,7 @@ export default function Portfolio() {
                     <div className="stat-card">
                         <div className="stat-header">
                             <span className="stat-label">Invested Capital</span>
-                            <div className="stat-icon" style={{ background: 'rgba(124,77,255,0.12)', color: '#7c4dff' }}><Wallet size={18} /></div>
+                            <div className="stat-icon" style={{ background: 'rgba(75, 85, 99,0.12)', color: '#4B5563' }}><Wallet size={18} /></div>
                         </div>
                         <div className="stat-value">{formatCurrency(totalInvested)}</div>
                         <div className="stat-sub">Principal</div>
@@ -215,7 +215,7 @@ export default function Portfolio() {
                     <div className="stat-card">
                         <div className="stat-header">
                             <span className="stat-label">Returns</span>
-                            <div className="stat-icon" style={{ background: 'rgba(0,229,160,0.12)', color: '#00e5a0' }}><ArrowUpRight size={18} /></div>
+                            <div className="stat-icon" style={{ background: 'rgba(15, 23, 42,0.12)', color: '#0F172A' }}><ArrowUpRight size={18} /></div>
                         </div>
                         <div className="stat-value">{gainPercent >= 0 ? '+' : ''}{Number(gainPercent).toFixed(2)}%</div>
                         <div className="stat-sub">Overall return</div>
@@ -289,7 +289,7 @@ export default function Portfolio() {
                                                     <td>
                                                         <div style={{ display: 'flex', gap: 6 }}>
                                                             <button className="btn-icon" onClick={() => openEdit(h)} title="Edit"><Edit2 size={14} /></button>
-                                                            <button className="btn-icon" onClick={() => handleDelete(h.id)} title="Delete" style={{ borderColor: 'rgba(255,76,106,0.3)', color: '#ff4c6a' }}><Trash2 size={14} /></button>
+                                                            <button className="btn-icon" onClick={() => handleDelete(h.id)} title="Delete" style={{ borderColor: 'rgba(220, 38, 38,0.3)', color: '#DC2626' }}><Trash2 size={14} /></button>
                                                         </div>
                                                     </td>
                                                 </tr>

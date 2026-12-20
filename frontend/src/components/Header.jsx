@@ -1,9 +1,9 @@
 import { Search, Bell } from 'lucide-react';
-import { useUser } from '@clerk/react';
+import { useAppUser } from '../demo/demoMode';
 import './Header.css';
 
 export default function Header({ title, subtitle, actions }) {
-    const { user } = useUser();
+    const { user } = useAppUser();
     const displayName = user?.fullName || user?.firstName || user?.username || 'User';
     const initials = displayName.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase();
 

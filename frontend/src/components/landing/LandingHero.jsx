@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion';
 import { ArrowRight, PlayCircle } from 'lucide-react';
 import wolfImage from '../../assets/WolfofWallStreet.png';
-import { useAuthNav, scrollToSection } from './useAuthNav';
+import { useNavigate } from 'react-router-dom';
+import { useAuthNav } from './useAuthNav';
+import { enterDemo } from '../../demo/demoMode';
 
 const containerVariants = {
     hidden: { opacity: 0 },
@@ -17,15 +19,21 @@ const itemVariants = {
 };
 
 export default function LandingHero() {
-    const { goTo } = useAuthNav();
+    const { goTo, isSignedIn } = useAuthNav();
+    const navigate = useNavigate();
+    // Demo: skip sign-in and explore a sample portfolio (see src/demo/)
+    const startDemo = () => {
+        enterDemo();
+        navigate('/dashboard');
+    };
     return (
         <section style={{
             padding: 'var(--section-pad-lg)',
             paddingTop: '160px', /* Extra for navbar */
             background: `
-        radial-gradient(ellipse 80% 60% at 10% 50%, rgba(16,185,129,0.07), transparent),
-        radial-gradient(ellipse 60% 80% at 90% 20%, rgba(99,102,241,0.06), transparent),
-        #060910
+        radial-gradient(ellipse 80% 60% at 10% 50%, rgba(15, 23, 42, 0.04), transparent),
+        radial-gradient(ellipse 60% 80% at 90% 20%, rgba(156, 163, 175, 0.12), transparent),
+        #FFFFFF
       `,
             minHeight: '100vh',
             display: 'flex',
@@ -48,8 +56,8 @@ export default function LandingHero() {
                             gap: '8px',
                             padding: '6px 16px',
                             borderRadius: '100px',
-                            background: 'rgba(255,255,255,0.03)',
-                            border: '1px solid rgba(255,255,255,0.08)',
+                            background: 'rgba(var(--land-ink-rgb), 0.03)',
+                            border: '1px solid rgba(var(--land-ink-rgb), 0.08)',
                             fontSize: '13px',
                             color: 'var(--land-text-secondary)',
                             letterSpacing: '0.5px'
@@ -86,9 +94,15 @@ export default function LandingHero() {
                         <button className="land-btn land-btn-primary" style={{ height: '52px', fontSize: '16px', padding: '0 32px' }} onClick={() => goTo('/calculators')}>
                             Start Calculating <ArrowRight size={18} style={{ marginLeft: '8px' }} />
                         </button>
-                        <button className="land-btn land-btn-ghost" style={{ height: '52px', fontSize: '16px', padding: '0 32px' }} onClick={() => scrollToSection('portfolio')}>
-                            ◎ See Portfolio Tracker
-                        </button>
+                        {isSignedIn ? (
+                            <button className="land-btn land-btn-ghost" style={{ height: '52px', fontSize: '16px', padding: '0 32px' }} onClick={() => navigate('/dashboard')}>
+                                ◎ Open My Dashboard
+                            </button>
+                        ) : (
+                            <button className="land-btn land-btn-ghost" style={{ height: '52px', fontSize: '16px', padding: '0 32px' }} onClick={startDemo}>
+                                <PlayCircle size={18} style={{ marginRight: '8px' }} /> Try Live Demo
+                            </button>
+                        )}
                     </motion.div>
 
                     <motion.div variants={itemVariants} style={{
@@ -103,7 +117,7 @@ export default function LandingHero() {
                             { val: 'NSE + BSE', lbl: 'Coverage' }
                         ].map((stat, i) => (
                             <div key={i}>
-                                <div className="font-display" style={{ fontSize: '22px', fontWeight: 700, color: '#fff', marginBottom: '4px' }}>{stat.val}</div>
+                                <div className="font-display" style={{ fontSize: '22px', fontWeight: 700, color: 'var(--land-text-primary)', marginBottom: '4px' }}>{stat.val}</div>
                                 <div style={{ fontSize: '12px', color: 'var(--land-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>{stat.lbl}</div>
                             </div>
                         ))}
@@ -121,8 +135,8 @@ export default function LandingHero() {
                     <motion.div
                         style={{
                             borderRadius: '20px',
-                            border: '2px solid rgba(240, 180, 41, 0.4)',
-                            boxShadow: '0 0 60px rgba(240,180,41,0.15), 0 40px 80px rgba(0,0,0,0.6)',
+                            border: '1px solid #E5E7EB',
+                            boxShadow: '0 40px 80px rgba(15, 23, 42, 0.18)',
                             overflow: 'hidden',
                             height: '520px',
                             position: 'relative',
@@ -145,23 +159,22 @@ export default function LandingHero() {
                         {/* Dark gradient overlay to blend bottom */}
                         <div style={{
                             position: 'absolute', inset: 0,
-                            background: 'linear-gradient(to top, rgba(6,9,16,0.8), transparent 40%)'
+                            background: 'linear-gradient(to top, rgba(15, 23, 42, 0.45), transparent 40%)'
                         }}></div>
                     </motion.div>
 
                     {/* Floating Card */}
                     <motion.div
+                        className="land-dark"
                         style={{
                             position: 'absolute',
                             bottom: '40px',
                             left: '-40px',
-                            background: 'rgba(6,9,16,0.85)',
-                            backdropFilter: 'blur(20px)',
-                            WebkitBackdropFilter: 'blur(20px)',
-                            border: '1px solid rgba(16,185,129,0.3)',
+                            background: '#0F172A',
+                            border: '1px solid rgba(var(--land-ink-rgb), 0.12)',
                             borderRadius: '16px',
                             padding: '16px 20px',
-                            boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
+                            boxShadow: '0 20px 40px rgba(15, 23, 42, 0.3)',
                             zIndex: 20
                         }}
                         animate={{ y: [0, -8, 0] }}
@@ -171,33 +184,11 @@ export default function LandingHero() {
                             📈 Portfolio Today
                         </div>
                         <div style={{ fontSize: '28px', fontWeight: 700, color: 'var(--land-accent-green)', letterSpacing: '-0.5px', marginBottom: '8px' }}>
-                            ₹ 4,20,847 <span style={{ fontSize: '16px', background: 'rgba(16,185,129,0.1)', padding: '2px 6px', borderRadius: '4px' }}>↑ +18.4%</span>
+                            ₹ 4,20,847 <span style={{ fontSize: '16px', background: 'rgba(var(--land-ink-rgb), 0.1)', padding: '2px 6px', borderRadius: '4px' }}>↑ +18.4%</span>
                         </div>
                         <div className="font-mono" style={{ fontSize: '11px', color: 'var(--land-text-secondary)' }}>
-                            XIRR: 22.3% <span style={{ color: 'rgba(255,255,255,0.2)', margin: '0 8px' }}>|</span> CAGR: 19.1%
+                            XIRR: 22.3% <span style={{ color: 'rgba(var(--land-ink-rgb), 0.2)', margin: '0 8px' }}>|</span> CAGR: 19.1%
                         </div>
-                    </motion.div>
-
-                    {/* Small Badge */}
-                    <motion.div
-                        style={{
-                            position: 'absolute',
-                            top: '20px',
-                            right: '-20px',
-                            background: 'rgba(6,9,16,0.85)',
-                            backdropFilter: 'blur(10px)',
-                            border: '1px solid rgba(255,255,255,0.1)',
-                            borderRadius: '100px',
-                            padding: '8px 16px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            boxShadow: '0 10px 20px rgba(0,0,0,0.3)'
-                        }}
-                    >
-                        🔒 Bank-Level Security
                     </motion.div>
 
                 </motion.div>

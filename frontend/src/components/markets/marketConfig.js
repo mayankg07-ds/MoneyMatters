@@ -5,12 +5,12 @@
 // the BSE: prefix, and user input like NSE:TCS / TCS.NS is mapped to BSE:TCS.
 
 const THEME = {
-    colorTheme: 'dark',
+    colorTheme: 'light',
     isTransparent: true,
     locale: 'en',
 };
 
-const CHART_BG = '#060910';
+const CHART_BG = '#FFFFFF';
 
 // ─── Symbol lists ──────────────────────────────────────────────────────────
 export const INDIA_STOCKS = [
@@ -102,15 +102,15 @@ export const MARKET_OVERVIEW_CONFIG = {
     showFloatingTooltip: true,
     width: '100%',
     height: 600,
-    plotLineColorGrowing: '#10b981',
-    plotLineColorFalling: '#10b981',
+    plotLineColorGrowing: '#0F172A',
+    plotLineColorFalling: '#0F172A',
     gridLineColor: 'rgba(240, 243, 250, 0)',
-    scaleFontColor: '#8899aa',
-    belowLineFillColorGrowing: 'rgba(16, 185, 129, 0.12)',
-    belowLineFillColorFalling: 'rgba(16, 185, 129, 0.12)',
-    belowLineFillColorGrowingBottom: 'rgba(16, 185, 129, 0)',
-    belowLineFillColorFallingBottom: 'rgba(16, 185, 129, 0)',
-    symbolActiveColor: 'rgba(16, 185, 129, 0.08)',
+    scaleFontColor: '#4B5563',
+    belowLineFillColorGrowing: 'rgba(15, 23, 42, 0.08)',
+    belowLineFillColorFalling: 'rgba(15, 23, 42, 0.08)',
+    belowLineFillColorGrowingBottom: 'rgba(15, 23, 42, 0)',
+    belowLineFillColorFallingBottom: 'rgba(15, 23, 42, 0)',
+    symbolActiveColor: 'rgba(15, 23, 42, 0.06)',
     tabs: [
         {
             title: 'Indices',
@@ -196,7 +196,7 @@ export const symbolInfoConfig = (symbol) => ({ ...THEME, symbol, width: '100%', 
 const advancedChart = (symbol, style) => ({
     symbol,
     style,
-    theme: 'dark',
+    theme: 'light',
     locale: 'en',
     interval: 'D',
     timezone: 'Asia/Kolkata',
@@ -211,7 +211,7 @@ const advancedChart = (symbol, style) => ({
     save_image: false,
     withdateranges: false,
     backgroundColor: CHART_BG,
-    gridColor: 'rgba(255, 255, 255, 0.04)',
+    gridColor: 'rgba(15, 23, 42, 0.06)',
     watchlist: [],
     compareSymbols: [],
     studies: [],

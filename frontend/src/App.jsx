@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@clerk/react';
 import { useAxiosInterceptor } from './services/setupAxiosInterceptor';
 import { ToastProvider } from './components/Toast';
@@ -21,23 +22,60 @@ import PPFCalculator from './pages/calculators/PPFCalculator';
 import Settings from './pages/Settings';
 import Markets from './pages/Markets';
 import StockDetail from './pages/StockDetail';
+import DemoBanner from './demo/DemoBanner';
+import { isDemo, exitDemo } from './demo/demoMode';
+import { startDemoTour, stopDemoTour, isTourSeen } from './demo/demoTour';
 
 function ProtectedRoute({ children }) {
   const { isSignedIn, isLoaded } = useAuth();
+  if (isDemo()) return children; // demo visitors explore without an account
   if (!isLoaded) return null; // wait for Clerk to hydrate
   if (!isSignedIn) return <Navigate to="/login" replace />;
   return children;
 }
 
+const SIDEBAR_COLLAPSED_KEY = 'mm.sidebarCollapsed';
+
 function AppLayout() {
   useAxiosInterceptor();
   const location = useLocation();
+  const navigate = useNavigate();
+  const { isSignedIn } = useAuth();
+  const demo = isDemo();
+
+  // A demo visitor who signs up / signs in leaves demo mode; reload so pages fetch their real data.
+  useEffect(() => {
+    if (isSignedIn && isDemo()) {
+      stopDemoTour();
+      exitDemo();
+      window.location.assign('/dashboard');
+    }
+  }, [isSignedIn]);
+
+  // Auto-start the walkthrough the first time a demo visitor lands on the dashboard.
+  useEffect(() => {
+    if (demo && !isSignedIn && location.pathname === '/dashboard' && !isTourSeen()) {
+      startDemoTour(navigate);
+    }
+  }, [demo, isSignedIn, location.pathname, navigate]);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true'
+  );
+
+  useEffect(() => {
+    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(sidebarCollapsed));
+  }, [sidebarCollapsed]);
+
   if (location.pathname === '/login' || location.pathname === '/') return null;
 
   return (
-    <div className="app-layout">
-      <Sidebar />
+    <div className={`app-layout ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      <Sidebar
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
+      />
       <div className="main-content">
+        {demo && <DemoBanner />}
         <Routes>
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
           <Route path="/portfolio" element={<ProtectedRoute><Portfolio /></ProtectedRoute>} />

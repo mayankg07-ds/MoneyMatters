@@ -31,10 +31,10 @@ export default function LandingNavbar({ clerkSignInSlot }) {
                 display: 'flex',
                 alignItems: 'center',
                 padding: '0 40px',
-                background: scrolled ? 'rgba(6, 9, 16, 0.85)' : 'transparent',
+                background: scrolled ? 'rgba(255, 255, 255, 0.88)' : 'transparent',
                 backdropFilter: scrolled ? 'blur(20px)' : 'none',
                 WebkitBackdropFilter: scrolled ? 'blur(20px)' : 'none',
-                borderBottom: scrolled ? '1px solid rgba(255,255,255,0.06)' : '1px solid transparent',
+                borderBottom: scrolled ? '1px solid rgba(var(--land-ink-rgb), 0.06)' : '1px solid transparent',
                 transition: 'all 0.3s ease'
             }}
         >
@@ -43,9 +43,9 @@ export default function LandingNavbar({ clerkSignInSlot }) {
                     style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
                     onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                 >
-                    {/* Logo ◈ symbol in #10b981 + "MoneyMatters" */}
-                    <span style={{ color: '#10b981', fontSize: '24px', lineHeight: 1 }}>◈</span>
-                    <span className="font-display" style={{ fontWeight: 700, fontSize: '20px', color: '#fff', letterSpacing: '0.5px' }}>
+                    {/* Logo ◈ symbol in var(--land-accent-green) + "MoneyMatters" */}
+                    <span style={{ color: 'var(--land-accent-green)', fontSize: '24px', lineHeight: 1 }}>◈</span>
+                    <span className="font-display" style={{ fontWeight: 700, fontSize: '20px', color: 'var(--land-text-primary)', letterSpacing: '0.5px' }}>
                         MoneyMatters
                     </span>
                 </div>
@@ -65,7 +65,7 @@ export default function LandingNavbar({ clerkSignInSlot }) {
                             position: 'relative',
                             fontWeight: 500
                         }}
-                        onMouseOver={(e) => e.target.style.color = '#fff'}
+                        onMouseOver={(e) => e.target.style.color = 'var(--land-text-primary)'}
                         onMouseOut={(e) => e.target.style.color = 'var(--land-text-secondary)'}
                     >
                         {link}

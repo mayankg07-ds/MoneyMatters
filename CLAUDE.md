@@ -111,6 +111,7 @@ All portfolio endpoints require a valid Clerk JWT Bearer token. `userId` is extr
 - `pages/` — one file per route; calculator pages under `pages/calculators/`
 - `components/` — shared UI: `Sidebar`, `Toast`, `GradientText`; landing page sections under `components/landing/`
 - `pages/Register.jsx` — uses Clerk's `<SignUp />` component; no custom form or localStorage
+- `demo/` — "Try Live Demo" mode (no sign-in). Flag in `sessionStorage` (`isDemo()`); `ProtectedRoute` lets demo visitors through; `api.js` swaps in `demoAdapter`, which serves portfolio/transactions/analytics/watchlist/market-search from a seeded sandbox (`demoData.js`) and passes `/calculators/*` to the real backend (public via `SecurityConfig`). Use `useAppUser()` instead of Clerk's `useUser()` for display names. `demoTour.js` is the driver.js walkthrough; its steps use CSS selectors (`.stats-grid`, `#holdings-table`, `#add-holding-btn`, `.calc-grid`, `.mkt-watchlist`…) — keep them in sync when changing those pages. New portfolio endpoints need a matching route in `demoAdapter.js`.
 
 ### Key Cross-Cutting Patterns
 

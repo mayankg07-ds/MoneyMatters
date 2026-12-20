@@ -20,7 +20,7 @@ export default function LandingHowItWorks() {
     ];
 
     return (
-        <section style={{ padding: 'var(--section-pad-md)' }}>
+        <section style={{ padding: 'var(--section-pad-md)', background: 'var(--land-bg-secondary)' }}>
             <div className="landing-container">
                 <div style={{ position: 'relative' }}>
 
@@ -31,7 +31,7 @@ export default function LandingHowItWorks() {
                         left: '10%',
                         right: '10%',
                         height: '2px',
-                        borderTop: '2px dashed rgba(16,185,129,0.3)',
+                        borderTop: '2px dashed rgba(var(--land-ink-rgb), 0.3)',
                         zIndex: 0
                     }} />
 
@@ -51,7 +51,7 @@ export default function LandingHowItWorks() {
                                 viewport={{ once: true }}
                                 transition={{ delay: i * 0.2, duration: 0.6 }}
                                 style={{
-                                    background: 'var(--land-bg-primary)', // To cover the dashed line behind
+                                    background: 'var(--land-bg-secondary)', // To cover the dashed line behind
                                     padding: '16px',
                                     display: 'flex',
                                     flexDirection: 'column',
@@ -71,12 +71,12 @@ export default function LandingHowItWorks() {
                                     color: 'var(--land-accent-green)',
                                     lineHeight: 1,
                                     fontFamily: 'var(--font-display)',
-                                    background: 'var(--land-bg-primary)',
+                                    background: 'var(--land-bg-secondary)',
                                     display: 'inline-block',
                                 }}>
                                     {step.num}
                                 </div>
-                                <h3 className="font-display" style={{ fontSize: '22px', fontWeight: 600, color: '#fff', marginTop: '8px' }}>
+                                <h3 className="font-display" style={{ fontSize: '22px', fontWeight: 600, color: 'var(--land-text-primary)', marginTop: '8px' }}>
                                     {step.title}
                                 </h3>
                                 <p style={{ color: 'var(--land-text-secondary)', fontSize: '15px', lineHeight: 1.6 }}>

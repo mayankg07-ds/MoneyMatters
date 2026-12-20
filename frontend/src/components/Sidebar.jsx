@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
-import { useUser, useClerk } from '@clerk/react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useClerk } from '@clerk/react';
+import { useAppUser, isDemo, exitDemo } from '../demo/demoMode';
+import { stopDemoTour } from '../demo/demoTour';
 import './Sidebar.css';
 import {
     LayoutDashboard,
@@ -13,6 +15,8 @@ import {
     LogOut,
     Menu,
     X,
+    ChevronsLeft,
+    ChevronsRight,
 } from 'lucide-react';
 
 const navItems = [
@@ -24,10 +28,12 @@ const navItems = [
     { path: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ collapsed = false, onToggleCollapse }) {
     const location = useLocation();
     const { signOut } = useClerk();
-    const { user } = useUser();
+    const { user } = useAppUser();
+    const navigate = useNavigate();
+    const demo = isDemo();
     const [mobileOpen, setMobileOpen] = useState(false);
     const userName = user?.fullName || user?.firstName || 'User';
     const initials = userName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
@@ -39,6 +45,12 @@ export default function Sidebar() {
     };
 
     const handleLogout = () => {
+        if (demo) {
+            stopDemoTour();
+            exitDemo();
+            navigate('/');
+            return;
+        }
         signOut({ redirectUrl: '/login' });
     };
 
@@ -56,12 +68,19 @@ export default function Sidebar() {
 
             <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
                 <div className="sidebar-brand">
-                    <NavLink to="/" title="Back to home" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', textDecoration: 'none', gap: '8px' }} onClick={closeMobile}>
-                        <span style={{ color: '#10b981', fontSize: '24px', lineHeight: 1 }}>◈</span>
-                        <span className="font-display" style={{ fontWeight: 700, fontSize: '20px', color: '#fff', letterSpacing: '0.5px' }}>
-                            MoneyMatters
-                        </span>
+                    <NavLink to="/" title="Back to home" className="sidebar-logo" onClick={closeMobile}>
+                        <span className="sidebar-logo-mark">◈</span>
+                        <span className="font-display sidebar-logo-text">MoneyMatters</span>
                     </NavLink>
+                    <button
+                        className="sidebar-collapse-btn"
+                        onClick={onToggleCollapse}
+                        title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                        aria-expanded={!collapsed}
+                    >
+                        {collapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
+                    </button>
                 </div>
 
                 <nav className="sidebar-nav">
@@ -71,6 +90,7 @@ export default function Sidebar() {
                             to={path}
                             className={`nav-link ${isActive(path) ? 'active' : ''}`}
                             onClick={closeMobile}
+                            title={collapsed ? label : undefined}
                         >
                             <Icon size={18} />
                             <span>{label}</span>
@@ -79,20 +99,24 @@ export default function Sidebar() {
                 </nav>
 
                 <div className="sidebar-footer">
-                    <NavLink to="/settings" className="nav-link" onClick={closeMobile}>
+                    <NavLink to="/settings" className="nav-link" onClick={closeMobile} title={collapsed ? 'Settings' : undefined}>
                         <Settings size={18} />
                         <span>Settings</span>
                     </NavLink>
-                    <button className="nav-link logout-btn" onClick={handleLogout}>
+                    <button className="nav-link logout-btn" onClick={handleLogout} title={collapsed ? (demo ? 'Exit Demo' : 'Logout') : undefined}>
                         <LogOut size={18} />
-                        <span>Logout</span>
+                        <span>{demo ? 'Exit Demo' : 'Logout'}</span>
                     </button>
 
-                    <div className="sidebar-user">
-                        <div className="user-avatar">{initials}</div>
+                    <div className="sidebar-user" title={collapsed ? userName : undefined}>
+                        <div className="user-avatar">
+                            {user?.hasImage && user?.imageUrl
+                                ? <img src={user.imageUrl} alt={userName} />
+                                : initials}
+                        </div>
                         <div className="user-info">
                             <span className="user-name">{userName}</span>
-                            <span className="user-role">Pro Investor</span>
+                            <span className="user-role">{demo ? 'Demo Mode' : 'Pro Investor'}</span>
                         </div>
                     </div>
                 </div>

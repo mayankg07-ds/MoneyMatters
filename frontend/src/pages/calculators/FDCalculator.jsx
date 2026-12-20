@@ -37,8 +37,8 @@ export default function FDCalculator() {
     const chartData = result ? {
         labels: result.yearly.map(y => `Year ${y.year}`),
         datasets: [
-            { label: 'Principal', data: result.yearly.map(() => principal), backgroundColor: '#7c4dff', borderRadius: 6 },
-            { label: 'Interest', data: result.yearly.map(y => y.interest), backgroundColor: '#00e5a0', borderRadius: 6 },
+            { label: 'Principal', data: result.yearly.map(() => principal), backgroundColor: '#4B5563', borderRadius: 6 },
+            { label: 'Interest', data: result.yearly.map(y => y.interest), backgroundColor: '#0F172A', borderRadius: 6 },
         ],
     } : null;
 
@@ -85,15 +85,15 @@ export default function FDCalculator() {
                             <>
                                 <h3 style={{ marginBottom: 16 }}>Results</h3>
                                 <div className="result-row">
-                                    <div className="result-card"><div className="result-label">Maturity Amount</div><div className="result-value" style={{ color: '#00e5a0' }}>{fmt(result.maturity)}</div></div>
-                                    <div className="result-card"><div className="result-label">Total Interest</div><div className="result-value" style={{ color: '#7c4dff' }}>{fmt(result.interest)}</div></div>
+                                    <div className="result-card"><div className="result-label">Maturity Amount</div><div className="result-value" style={{ color: '#0F172A' }}>{fmt(result.maturity)}</div></div>
+                                    <div className="result-card"><div className="result-label">Total Interest</div><div className="result-value" style={{ color: '#4B5563' }}>{fmt(result.interest)}</div></div>
                                 </div>
                                 <div className="result-row" style={{ marginTop: 12 }}>
                                     <div className="result-card"><div className="result-label">Principal</div><div className="result-value">{fmt(principal)}</div></div>
                                     <div className="result-card"><div className="result-label">Effective Yield</div><div className="result-value">{((result.maturity / principal - 1) * 100).toFixed(2)}%</div></div>
                                 </div>
                                 <div style={{ marginTop: 24, height: 260 }}>
-                                    <Bar data={chartData} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#8899aa' } } }, scales: { x: { ticks: { color: '#5a6f83' }, grid: { display: false } }, y: { ticks: { color: '#5a6f83' }, grid: { color: 'rgba(255,255,255,0.04)' } } } }} />
+                                    <Bar data={chartData} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#4B5563' } } }, scales: { x: { ticks: { color: '#9CA3AF' }, grid: { display: false } }, y: { ticks: { color: '#9CA3AF' }, grid: { color: 'rgba(15, 23, 42, 0.06)' } } } }} />
                                 </div>
                                 <ExplainButton
                                     type="FD"

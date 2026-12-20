@@ -48,8 +48,8 @@ export default function SIPCalculator() {
     const chartData = result ? {
         labels: (result.yearlyBreakdown || []).map(y => `Y${y.year}`),
         datasets: [
-            { label: 'Value', data: (result.yearlyBreakdown || []).map(y => y.value || y.endValue), borderColor: '#00e5a0', backgroundColor: 'rgba(0,229,160,0.08)', fill: true, tension: 0.4, pointRadius: 3 },
-            { label: 'Invested', data: (result.yearlyBreakdown || []).map(y => y.invested || y.totalInvested), borderColor: '#7c4dff', backgroundColor: 'rgba(124,77,255,0.05)', fill: true, tension: 0.4, pointRadius: 3 },
+            { label: 'Value', data: (result.yearlyBreakdown || []).map(y => y.value || y.endValue), borderColor: '#0F172A', backgroundColor: 'rgba(15, 23, 42,0.08)', fill: true, tension: 0.4, pointRadius: 3 },
+            { label: 'Invested', data: (result.yearlyBreakdown || []).map(y => y.invested || y.totalInvested), borderColor: '#4B5563', backgroundColor: 'rgba(75, 85, 99,0.05)', fill: true, tension: 0.4, pointRadius: 3 },
         ],
     } : null;
 
@@ -98,13 +98,13 @@ export default function SIPCalculator() {
                                 </div>
                                 <div className="result-row">
                                     <div className="result-card"><div className="result-label">Total Invested</div><div className="result-value">{fmt(result.totalAmountInvested)}</div></div>
-                                    <div className="result-card"><div className="result-label">Wealth Gained</div><div className="result-value" style={{ color: '#00e5a0' }}>{fmt(result.wealthGained)}</div></div>
+                                    <div className="result-card"><div className="result-label">Wealth Gained</div><div className="result-value" style={{ color: '#0F172A' }}>{fmt(result.wealthGained)}</div></div>
                                 </div>
                                 {chartData && (
                                     <div className="card">
                                         <h3 style={{ marginBottom: 16 }}>Growth Projection</h3>
                                         <div style={{ height: 260 }}>
-                                            <Line data={chartData} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#8899aa', font: { size: 11 } } } }, scales: { x: { grid: { display: false }, ticks: { color: '#5a6f83' } }, y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#5a6f83', callback: v => '₹' + (v / 100000).toFixed(0) + 'L' } } } }} />
+                                            <Line data={chartData} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#4B5563', font: { size: 11 } } } }, scales: { x: { grid: { display: false }, ticks: { color: '#9CA3AF' } }, y: { grid: { color: 'rgba(15, 23, 42, 0.06)' }, ticks: { color: '#9CA3AF', callback: v => '₹' + (v / 100000).toFixed(0) + 'L' } } } }} />
                                         </div>
                                     </div>
                                 )}

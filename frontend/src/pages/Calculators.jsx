@@ -4,15 +4,15 @@ import { Calculator, TrendingUp, Building2, PiggyBank, Landmark, DollarSign, Arr
 import Header from '../components/Header';
 
 const calculators = [
-    { id: 'sip', title: 'SIP Step-up Calculator', desc: 'Calculate SIP returns with annual step-up in monthly investment amount.', icon: TrendingUp, color: '#00e5a0', bg: 'rgba(0,229,160,0.12)', cat: 'Investment', link: '/calculators/sip' },
-    { id: 'retirement', title: 'Retirement Planner', desc: 'Plan your retirement corpus based on expenses, inflation & expected returns.', icon: PiggyBank, color: '#7c4dff', bg: 'rgba(124,77,255,0.12)', cat: 'Retirement', link: '/calculators/retirement' },
-    { id: 'loan', title: 'Loan EMI Analyzer', desc: 'Calculate EMIs, total interest and view amortization schedule.', icon: Building2, color: '#00bcd4', bg: 'rgba(0,188,212,0.12)', cat: 'Loans', link: '/calculators/loan' },
-    { id: 'asset', title: 'Asset Allocation', desc: 'Rebalance your portfolio across equity, debt & gold.', icon: DollarSign, color: '#ffb347', bg: 'rgba(255,179,71,0.12)', cat: 'Investment', link: '/calculators/asset-allocation' },
-    { id: 'cashflow', title: 'Cashflow Planner', desc: 'Project monthly cashflows and savings over time.', icon: Landmark, color: '#36a2eb', bg: 'rgba(54,162,235,0.12)', cat: 'Tax', link: '/calculators/cashflow' },
-    { id: 'swp', title: 'SWP Calculator', desc: 'Calculate systematic withdrawal plan for regular income from investments.', icon: Calculator, color: '#ff4c6a', bg: 'rgba(255,76,106,0.12)', cat: 'Retirement', link: '/calculators/swp' },
-    { id: 'fd', title: 'FD Calculator', desc: 'Calculate Fixed Deposit maturity with compounding interest.', icon: Banknote, color: '#e91e63', bg: 'rgba(233,30,99,0.12)', cat: 'Savings', link: '/calculators/fd' },
-    { id: 'rd', title: 'RD Calculator', desc: 'Calculate Recurring Deposit maturity with monthly deposits.', icon: Coins, color: '#4caf50', bg: 'rgba(76,175,80,0.12)', cat: 'Savings', link: '/calculators/rd' },
-    { id: 'ppf', title: 'PPF Calculator', desc: 'Public Provident Fund calculator with tax-free returns.', icon: ShieldCheck, color: '#ff9800', bg: 'rgba(255,152,0,0.12)', cat: 'Tax', link: '/calculators/ppf' },
+    { id: 'sip', title: 'SIP Step-up Calculator', desc: 'Calculate SIP returns with annual step-up in monthly investment amount.', icon: TrendingUp, color: '#0F172A', bg: 'rgba(15, 23, 42,0.12)', cat: 'Investment', link: '/calculators/sip' },
+    { id: 'retirement', title: 'Retirement Planner', desc: 'Plan your retirement corpus based on expenses, inflation & expected returns.', icon: PiggyBank, color: '#4B5563', bg: 'rgba(75, 85, 99,0.12)', cat: 'Retirement', link: '/calculators/retirement' },
+    { id: 'loan', title: 'Loan EMI Analyzer', desc: 'Calculate EMIs, total interest and view amortization schedule.', icon: Building2, color: '#9CA3AF', bg: 'rgba(156, 163, 175,0.12)', cat: 'Loans', link: '/calculators/loan' },
+    { id: 'asset', title: 'Asset Allocation', desc: 'Rebalance your portfolio across equity, debt & gold.', icon: DollarSign, color: '#6B7280', bg: 'rgba(107, 114, 128,0.12)', cat: 'Investment', link: '/calculators/asset-allocation' },
+    { id: 'cashflow', title: 'Cashflow Planner', desc: 'Project monthly cashflows and savings over time.', icon: Landmark, color: '#374151', bg: 'rgba(55, 65, 81,0.12)', cat: 'Tax', link: '/calculators/cashflow' },
+    { id: 'swp', title: 'SWP Calculator', desc: 'Calculate systematic withdrawal plan for regular income from investments.', icon: Calculator, color: '#DC2626', bg: 'rgba(220, 38, 38,0.12)', cat: 'Retirement', link: '/calculators/swp' },
+    { id: 'fd', title: 'FD Calculator', desc: 'Calculate Fixed Deposit maturity with compounding interest.', icon: Banknote, color: '#DC2626', bg: 'rgba(220, 38, 38,0.12)', cat: 'Savings', link: '/calculators/fd' },
+    { id: 'rd', title: 'RD Calculator', desc: 'Calculate Recurring Deposit maturity with monthly deposits.', icon: Coins, color: '#0F172A', bg: 'rgba(15, 23, 42,0.12)', cat: 'Savings', link: '/calculators/rd' },
+    { id: 'ppf', title: 'PPF Calculator', desc: 'Public Provident Fund calculator with tax-free returns.', icon: ShieldCheck, color: '#6B7280', bg: 'rgba(107, 114, 128,0.12)', cat: 'Tax', link: '/calculators/ppf' },
 ];
 
 const categories = ['All', 'Investment', 'Retirement', 'Loans', 'Tax', 'Savings'];

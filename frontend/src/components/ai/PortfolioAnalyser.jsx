@@ -16,48 +16,48 @@ const SUGGESTED_QUESTIONS = [
 const s = {
   card: {
     marginTop: 20, padding: 20, borderRadius: 16,
-    background: 'var(--card-bg,#131a26)',
-    border: '1px solid rgba(124,77,255,0.25)',
+    background: 'var(--bg-card)',
+    border: '1px solid rgba(75, 85, 99,0.25)',
   },
   header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   titleWrap: { display: 'flex', alignItems: 'center', gap: 10 },
-  title: { fontSize: 16, fontWeight: 700, color: 'var(--text)' },
+  title: { fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' },
   sub: { fontSize: 12, color: 'var(--text-muted)', marginTop: 2 },
   btn: {
     display: 'inline-flex', alignItems: 'center', gap: 8,
-    background: 'linear-gradient(135deg,#7c4dff 0%,#00bcd4 100%)',
+    background: '#0F172A',
     color: '#fff', border: 'none', padding: '10px 18px', borderRadius: 10,
     fontWeight: 600, cursor: 'pointer', fontSize: 14,
   },
   body: {
-    marginTop: 16, fontSize: 13.5, color: 'var(--text)',
+    marginTop: 16, fontSize: 13.5, color: 'var(--text-primary)',
     whiteSpace: 'pre-line', lineHeight: 1.65,
   },
   pillRow: { display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 14 },
   pill: {
-    fontSize: 11.5, background: 'rgba(0,188,212,0.08)', color: '#6de4ff',
-    border: '1px solid rgba(0,188,212,0.35)', padding: '6px 11px',
+    fontSize: 11.5, background: 'rgba(156, 163, 175,0.08)', color: '#4B5563',
+    border: '1px solid rgba(156, 163, 175,0.35)', padding: '6px 11px',
     borderRadius: 999, cursor: 'pointer',
   },
   inputRow: { display: 'flex', gap: 8, marginTop: 10 },
   input: {
-    flex: 1, background: 'var(--bg-input,#0f1620)', border: '1px solid rgba(255,255,255,0.08)',
-    color: 'var(--text)', borderRadius: 8, padding: '9px 12px', fontSize: 13,
+    flex: 1, background: 'var(--bg-input)', border: '1px solid var(--border-strong)',
+    color: 'var(--text-primary)', borderRadius: 8, padding: '9px 12px', fontSize: 13,
   },
   sendBtn: {
-    background: '#00bcd4', color: '#0a0f1a', border: 'none', padding: '9px 16px',
+    background: '#0F172A', color: '#fff', border: 'none', padding: '9px 16px',
     borderRadius: 8, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6,
     fontSize: 13, fontWeight: 600,
   },
   followBox: {
     marginTop: 14, padding: 14,
-    background: 'rgba(0,188,212,0.06)',
-    border: '1px solid rgba(0,188,212,0.25)',
+    background: 'rgba(156, 163, 175,0.06)',
+    border: '1px solid rgba(156, 163, 175,0.25)',
     borderRadius: 10,
   },
-  label: { fontSize: 11, fontWeight: 700, color: '#00bcd4', marginBottom: 6, letterSpacing: 0.3 },
+  label: { fontSize: 11, fontWeight: 700, color: '#4B5563', marginBottom: 6, letterSpacing: 0.3 },
   quota: { fontSize: 11, color: 'var(--text-muted)', marginTop: 10 },
-  err: { color: '#ff4c6a', fontSize: 13, marginTop: 10 },
+  err: { color: '#DC2626', fontSize: 13, marginTop: 10 },
   toggleRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' },
 };
 
@@ -111,7 +111,7 @@ export default function PortfolioAnalyser() {
     <div style={s.card}>
       <div style={s.toggleRow} onClick={() => setOpen(!open)}>
         <div style={s.titleWrap}>
-          <Sparkles size={20} color="#7c4dff" />
+          <Sparkles size={20} color="#4B5563" />
           <div>
             <div style={s.title}>AI Portfolio Analysis</div>
             <div style={s.sub}>Powered by NVIDIA Nemotron — fundamentals, risks, and actionable insights</div>

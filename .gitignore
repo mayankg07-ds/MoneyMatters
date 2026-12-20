@@ -38,3 +38,4 @@ mvnw
 # Node (for frontend later)
 node_modules/
 dist/
+.neon

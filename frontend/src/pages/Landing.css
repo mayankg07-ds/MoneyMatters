@@ -5,22 +5,25 @@
  */
 
 :root {
-    /* Landing Specific Colors */
-    --land-bg-primary: #060910;
-    --land-bg-secondary: #0d1421;
-    --land-bg-card: rgba(255, 255, 255, 0.03);
-    --land-border-subtle: rgba(255, 255, 255, 0.07);
-    --land-border-glow: rgba(16, 185, 129, 0.3);
+    /* Landing Specific Colors: slate palette (light by default; .land-dark flips a section to navy) */
+    --land-ink-rgb: 15, 23, 42;           /* tints: rgba(var(--land-ink-rgb), a) */
+    --land-bg-primary: #FFFFFF;
+    --land-bg-secondary: #F3F4F6;
+    --land-bg-card: #FFFFFF;
+    --land-border-subtle: #E5E7EB;
+    --land-border-glow: rgba(15, 23, 42, 0.2);
 
-    --land-accent-green: #10b981;
-    --land-accent-green-glow: rgba(16, 185, 129, 0.188);
-    --land-accent-gold: #f0b429;
-    --land-accent-gold-dim: rgba(240, 180, 41, 0.125);
+    /* names kept for compatibility: "green" is now the primary accent (navy), "gold" the secondary (slate) */
+    --land-accent-green: #0F172A;
+    --land-accent-green-glow: rgba(15, 23, 42, 0.12);
+    --land-accent-gold: #4B5563;
+    --land-accent-gold-dim: rgba(75, 85, 99, 0.1);
+    --land-on-accent: #FFFFFF;
 
-    --land-text-primary: #f0f4f8;
-    --land-text-secondary: #8899aa;
-    --land-text-muted: #4a5568;
-    --land-text-green: #10b981;
+    --land-text-primary: #0F172A;
+    --land-text-secondary: #4B5563;
+    --land-text-muted: #9CA3AF;
+    --land-text-green: #0F172A;
 
     /* Landing Typography */
     --font-display: 'Clash Display', 'Cal Sans', 'Syne', 'Outfit', sans-serif;
@@ -28,8 +31,8 @@
     --font-mono: 'JetBrains Mono', 'Roboto Mono', monospace;
 
     /* Landing Effects */
-    --land-shadow-green: 0 0 40px rgba(16, 185, 129, 0.15);
-    --land-shadow-card: 0 25px 50px rgba(0, 0, 0, 0.5);
+    --land-shadow-green: 0 10px 30px rgba(15, 23, 42, 0.2);
+    --land-shadow-card: 0 25px 50px rgba(15, 23, 42, 0.12);
     --land-blur-glass: blur(16px) saturate(180%);
 
     /* Layout Spacing */
@@ -50,6 +53,25 @@
     width: 100%;
     overflow-x: hidden;
     position: relative;
+}
+
+/* Navy band: re-scope the landing tokens for a dark surface */
+.land-dark {
+    --land-ink-rgb: 255, 255, 255;
+    --land-bg-primary: #0F172A;
+    --land-bg-secondary: #0F172A;
+    --land-bg-card: rgba(255, 255, 255, 0.04);
+    --land-border-subtle: rgba(229, 231, 235, 0.12);
+    --land-accent-green: #FFFFFF;
+    --land-accent-green-glow: rgba(255, 255, 255, 0.15);
+    --land-accent-gold: #9CA3AF;
+    --land-on-accent: #0F172A;
+    --land-text-primary: #FFFFFF;
+    --land-text-secondary: #9CA3AF;
+    --land-text-muted: #6B7280;
+    --land-text-green: #FFFFFF;
+    background-color: #0F172A;
+    color: var(--land-text-primary);
 }
 
 .landing-container {
@@ -92,7 +114,7 @@
 
 .land-btn-primary {
     background-color: var(--land-accent-green);
-    color: #fff;
+    color: var(--land-on-accent);
     border: none;
 }
 
@@ -104,11 +126,11 @@
 .land-btn-ghost {
     background-color: transparent;
     color: var(--land-text-primary);
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(var(--land-ink-rgb), 0.2);
 }
 
 .land-btn-ghost:hover {
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: rgba(var(--land-ink-rgb), 0.04);
     border-color: var(--land-text-primary);
 }
 
@@ -124,7 +146,7 @@
 }
 
 .shimmer-text {
-    background: linear-gradient(90deg, #10b981, #f0b429, #10b981);
+    background: linear-gradient(90deg, #0F172A, #9CA3AF, #0F172A);
     background-size: 200% auto;
     animation: shimmer 3s linear infinite;
     -webkit-background-clip: text;

@@ -91,9 +91,9 @@ export default function CashflowPlanner() {
     const chartData = result?.projections ? {
         labels: result.projections.map(p => `Y${p.year}`),
         datasets: [
-            { label: 'Income', data: result.projections.map(p => p.annualIncome), backgroundColor: 'rgba(0,229,160,0.7)', borderRadius: 4 },
-            { label: 'Expense', data: result.projections.map(p => p.annualExpense), backgroundColor: 'rgba(255,76,106,0.6)', borderRadius: 4 },
-            { label: 'Savings', data: result.projections.map(p => p.annualSavings), backgroundColor: 'rgba(124,77,255,0.6)', borderRadius: 4 },
+            { label: 'Income', data: result.projections.map(p => p.annualIncome), backgroundColor: 'rgba(15, 23, 42,0.7)', borderRadius: 4 },
+            { label: 'Expense', data: result.projections.map(p => p.annualExpense), backgroundColor: 'rgba(220, 38, 38,0.6)', borderRadius: 4 },
+            { label: 'Savings', data: result.projections.map(p => p.annualSavings), backgroundColor: 'rgba(75, 85, 99,0.6)', borderRadius: 4 },
         ]
     } : null;
 
@@ -117,7 +117,7 @@ export default function CashflowPlanner() {
                             <option value="Discretionary">Disc.</option>
                         </select>
                     </div>
-                    <button className="btn-icon" onClick={() => removeItem(type, i)} style={{ borderColor: 'rgba(255,76,106,0.3)', color: '#ff4c6a', height: 38, width: 38 }}><Trash2 size={13} /></button>
+                    <button className="btn-icon" onClick={() => removeItem(type, i)} style={{ borderColor: 'rgba(220, 38, 38,0.3)', color: '#DC2626', height: 38, width: 38 }}><Trash2 size={13} /></button>
                 </div>
             ))}
             <button className="btn btn-secondary" style={{ width: '100%', marginBottom: 4, fontSize: '0.82rem', padding: '6px 12px' }} onClick={() => addItem(type)}><Plus size={13} /> Add {type === 'income' ? 'Income' : 'Expense'}</button>
@@ -132,15 +132,15 @@ export default function CashflowPlanner() {
                 <div className="calc-layout">
                     <div className="calc-input-panel">
                         <div className="card">
-                            <h3 style={{ marginBottom: 12, color: '#00e5a0' }}>💰 Income Sources</h3>
+                            <h3 style={{ marginBottom: 12, color: '#0F172A' }}>💰 Income Sources</h3>
                             {renderItemsList(incomes, 'income')}
-                            <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#00e5a0', textAlign: 'right', margin: '8px 0 20px' }}>
+                            <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#0F172A', textAlign: 'right', margin: '8px 0 20px' }}>
                                 Total: {fmt(totalIncome)}/mo
                             </div>
 
-                            <h3 style={{ marginBottom: 12, color: '#ff4c6a' }}>💸 Expenses</h3>
+                            <h3 style={{ marginBottom: 12, color: '#DC2626' }}>💸 Expenses</h3>
                             {renderItemsList(expenses, 'expense')}
-                            <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#ff4c6a', textAlign: 'right', margin: '8px 0 20px' }}>
+                            <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#DC2626', textAlign: 'right', margin: '8px 0 20px' }}>
                                 Total: {fmt(totalExpense)}/mo
                             </div>
 
@@ -185,8 +185,8 @@ export default function CashflowPlanner() {
                         {result ? (
                             <>
                                 {/* Net Cashflow Hero */}
-                                <div style={{ background: netCashflow >= 0 ? 'linear-gradient(135deg, #00bcd4, #00e5a0)' : 'linear-gradient(135deg, #ff4c6a, #ffb347)', borderRadius: 'var(--border-radius-lg)', padding: '32px 28px', textAlign: 'center', color: '#0a1929', position: 'relative', overflow: 'hidden' }}>
-                                    <div style={{ position: 'absolute', top: -30, right: -30, width: 120, height: 120, borderRadius: '50%', background: 'rgba(255,255,255,0.1)' }}></div>
+                                <div style={{ background: netCashflow >= 0 ? '#0F172A' : '#B91C1C', borderRadius: 'var(--border-radius-lg)', padding: '32px 28px', textAlign: 'center', color: '#FFFFFF', position: 'relative', overflow: 'hidden' }}>
+                                    <div style={{ position: 'absolute', top: -30, right: -30, width: 120, height: 120, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.06)' }}></div>
                                     <div style={{ fontSize: '0.8rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1, opacity: 0.8, marginBottom: 6 }}>Net Monthly Cashflow</div>
                                     <div style={{ fontFamily: 'Outfit', fontSize: '2.8rem', fontWeight: 800 }}>{fmt(result.currentNetCashflow)}</div>
                                     <div style={{ display: 'flex', justifyContent: 'center', gap: 32, marginTop: 14, fontSize: '0.82rem', fontWeight: 600 }}>
@@ -198,11 +198,11 @@ export default function CashflowPlanner() {
                                 <div className="result-row">
                                     <div className="result-card">
                                         <div className="result-label">Monthly Income</div>
-                                        <div className="result-value" style={{ color: '#00e5a0' }}>{fmt(result.currentMonthlyIncome)}</div>
+                                        <div className="result-value" style={{ color: '#0F172A' }}>{fmt(result.currentMonthlyIncome)}</div>
                                     </div>
                                     <div className="result-card">
                                         <div className="result-label">Monthly Expense</div>
-                                        <div className="result-value" style={{ color: '#ff4c6a' }}>{fmt(result.currentMonthlyExpense)}</div>
+                                        <div className="result-value" style={{ color: '#DC2626' }}>{fmt(result.currentMonthlyExpense)}</div>
                                     </div>
                                 </div>
 
@@ -212,10 +212,10 @@ export default function CashflowPlanner() {
                                         <div style={{ height: 280 }}>
                                             <Bar data={chartData} options={{
                                                 responsive: true, maintainAspectRatio: false,
-                                                plugins: { legend: { labels: { color: '#8899aa', font: { size: 11 } } } },
+                                                plugins: { legend: { labels: { color: '#4B5563', font: { size: 11 } } } },
                                                 scales: {
-                                                    x: { grid: { display: false }, ticks: { color: '#5a6f83' } },
-                                                    y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#5a6f83', callback: v => v >= 1000000 ? '₹' + (v / 100000).toFixed(0) + 'L' : '₹' + (v / 1000).toFixed(0) + 'K' } }
+                                                    x: { grid: { display: false }, ticks: { color: '#9CA3AF' } },
+                                                    y: { grid: { color: 'rgba(15, 23, 42, 0.06)' }, ticks: { color: '#9CA3AF', callback: v => v >= 1000000 ? '₹' + (v / 100000).toFixed(0) + 'L' : '₹' + (v / 1000).toFixed(0) + 'K' } }
                                                 }
                                             }} />
                                         </div>
@@ -232,10 +232,10 @@ export default function CashflowPlanner() {
                                                 {(result.projections || []).map(p => (
                                                     <tr key={p.year}>
                                                         <td>{p.year}</td>
-                                                        <td style={{ color: '#00e5a0' }}>{fmt(p.monthlyIncome)}</td>
-                                                        <td style={{ color: '#ff4c6a' }}>{fmt(p.monthlyExpense)}</td>
+                                                        <td style={{ color: '#0F172A' }}>{fmt(p.monthlyIncome)}</td>
+                                                        <td style={{ color: '#DC2626' }}>{fmt(p.monthlyExpense)}</td>
                                                         <td style={{ fontWeight: 600 }}>{fmt(p.monthlyNetCashflow)}</td>
-                                                        <td style={{ fontWeight: 600, color: '#7c4dff' }}>{fmt(p.annualSavings)}</td>
+                                                        <td style={{ fontWeight: 600, color: '#4B5563' }}>{fmt(p.annualSavings)}</td>
                                                         <td>{Number(p.savingsRate).toFixed(1)}%</td>
                                                     </tr>
                                                 ))}
@@ -251,7 +251,7 @@ export default function CashflowPlanner() {
                             </>
                         ) : (
                             <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300, flexDirection: 'column', gap: 16 }}>
-                                <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(54,162,235,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>📊</div>
+                                <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(55, 65, 81,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>📊</div>
                                 <p style={{ color: 'var(--text-muted)', fontSize: '1rem' }}>Add incomes & expenses, then click Project Cashflow</p>
                             </div>
                         )}

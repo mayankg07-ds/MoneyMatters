@@ -112,7 +112,7 @@ export default function Transactions() {
         e.preventDefault();
         try {
             await transactionsApi.record({
-                ...form, userId: uid,
+                ...form,
                 quantity: Number(form.quantity), pricePerUnit: Number(form.pricePerUnit),
                 charges: Number(form.charges || 0),
             });
@@ -133,15 +133,15 @@ export default function Transactions() {
             <div className="page-content">
                 <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
                     <div className="stat-card">
-                        <div className="stat-header"><span className="stat-label">Total Bought</span><div className="stat-icon" style={{ background: 'rgba(0,229,160,0.12)', color: '#00e5a0' }}><Wallet size={18} /></div></div>
+                        <div className="stat-header"><span className="stat-label">Total Bought</span><div className="stat-icon" style={{ background: 'rgba(15, 23, 42,0.12)', color: '#0F172A' }}><Wallet size={18} /></div></div>
                         <div className="stat-value">{fmt(totalInvested)}</div>
                     </div>
                     <div className="stat-card">
-                        <div className="stat-header"><span className="stat-label">Total Sold</span><div className="stat-icon" style={{ background: 'rgba(255,76,106,0.12)', color: '#ff4c6a' }}><TrendingUp size={18} /></div></div>
+                        <div className="stat-header"><span className="stat-label">Total Sold</span><div className="stat-icon" style={{ background: 'rgba(220, 38, 38,0.12)', color: '#DC2626' }}><TrendingUp size={18} /></div></div>
                         <div className="stat-value">{fmt(totalSold)}</div>
                     </div>
                     <div className="stat-card">
-                        <div className="stat-header"><span className="stat-label">Dividends</span><div className="stat-icon" style={{ background: 'rgba(0,188,212,0.12)', color: '#00bcd4' }}><DollarSign size={18} /></div></div>
+                        <div className="stat-header"><span className="stat-label">Dividends</span><div className="stat-icon" style={{ background: 'rgba(156, 163, 175,0.12)', color: '#9CA3AF' }}><DollarSign size={18} /></div></div>
                         <div className="stat-value">{fmt(dividends)}</div>
                     </div>
                 </div>
@@ -187,7 +187,7 @@ export default function Transactions() {
                                                     <td>{fmt(tx.pricePerUnit)}</td>
                                                     <td style={{ color: 'var(--text-muted)' }}>{fmt(tx.charges)}</td>
                                                     <td style={{ fontWeight: 600 }}>{fmt(tx.totalAmount)}</td>
-                                                    <td><button className="btn-icon" onClick={() => handleDelete(tx.id)} style={{ borderColor: 'rgba(255,76,106,0.3)', color: '#ff4c6a' }}>×</button></td>
+                                                    <td><button className="btn-icon" onClick={() => handleDelete(tx.id)} style={{ borderColor: 'rgba(220, 38, 38,0.3)', color: '#DC2626' }}>×</button></td>
                                                 </tr>
                                             ))}
                                     </tbody>

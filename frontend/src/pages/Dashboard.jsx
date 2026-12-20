@@ -9,7 +9,8 @@ import {
     CategoryScale, LinearScale, PointElement,
     LineElement, Filler, Tooltip,
 } from 'chart.js';
-import { useUser } from '@clerk/react';
+import { useNavigate } from 'react-router-dom';
+import { useAppUser } from '../demo/demoMode';
 import Header from '../components/Header';
 import { holdingsApi, transactionsApi, analyticsApi } from '../services/api';
 
@@ -27,7 +28,8 @@ const formatPercent = (v) => {
 };
 
 export default function Dashboard() {
-    const { user } = useUser();
+    const navigate = useNavigate();
+    const { user } = useAppUser();
     const firstName = user?.firstName || user?.fullName?.split(' ')[0] || user?.username || '';
     const [summary, setSummary] = useState(null);
     const [holdings, setHoldings] = useState([]);
@@ -74,8 +76,8 @@ export default function Dashboard() {
                 totalInvested * 0.98, currentValue * 0.97, currentValue,
             ],
             fill: true,
-            borderColor: '#10b981', // New Emerald
-            backgroundColor: 'rgba(16, 185, 129, 0.08)',
+            borderColor: '#0F172A', // New Emerald
+            backgroundColor: 'rgba(15, 23, 42, 0.08)',
             tension: 0.4,
             pointRadius: 0,
             borderWidth: 2,
@@ -87,17 +89,17 @@ export default function Dashboard() {
         maintainAspectRatio: false,
         plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false } },
         scales: {
-            x: { grid: { display: false }, ticks: { color: '#5a6f83', font: { size: 11 } } },
+            x: { grid: { display: false }, ticks: { color: '#9CA3AF', font: { size: 11 } } },
             y: { display: false },
         },
     };
 
     const colorMap = {
-        STOCK: '#36a2eb', MUTUAL_FUND: '#7c4dff', ETF: '#00bcd4',
-        BOND: '#ffb347', GOLD: '#ffd700',
+        STOCK: '#374151', MUTUAL_FUND: '#4B5563', ETF: '#9CA3AF',
+        BOND: '#6B7280', GOLD: '#6B7280',
     };
 
-    const iconColors = ['#36a2eb', '#ff6e40', '#7c4dff', '#00e5a0', '#ffb347', '#ff4c6a'];
+    const iconColors = ['#0F172A', '#374151', '#4B5563', '#6B7280', '#1E293B', '#9CA3AF'];
 
     if (loading) {
         return (
@@ -116,7 +118,13 @@ export default function Dashboard() {
                 actions={
                     <>
                         <button className="btn btn-secondary" onClick={loadData}><RefreshCw size={14} /> Refresh</button>
-                        <button className="btn btn-primary"><Plus size={14} /> Add Holding</button>
+                        {/* Portfolio opens its Add Holding modal when handed a prefill */}
+                        <button
+                            className="btn btn-primary"
+                            onClick={() => navigate('/portfolio', { state: { prefill: {} } })}
+                        >
+                            <Plus size={14} /> Add Holding
+                        </button>
                     </>
                 }
             />
@@ -126,7 +134,7 @@ export default function Dashboard() {
                     <div className="stat-card">
                         <div className="stat-header">
                             <span className="stat-label">Total Invested</span>
-                            <div className="stat-icon" style={{ background: 'rgba(0,188,212,0.12)', color: '#00bcd4' }}>
+                            <div className="stat-icon" style={{ background: 'rgba(156, 163, 175,0.12)', color: '#9CA3AF' }}>
                                 <Wallet size={18} />
                             </div>
                         </div>
@@ -137,7 +145,7 @@ export default function Dashboard() {
                     <div className="stat-card">
                         <div className="stat-header">
                             <span className="stat-label">Current Value</span>
-                            <div className="stat-icon" style={{ background: 'rgba(16,185,129,0.12)', color: '#10b981' }}>
+                            <div className="stat-icon" style={{ background: 'rgba(15, 23, 42,0.12)', color: '#0F172A' }}>
                                 <TrendingUp size={18} />
                             </div>
                         </div>
@@ -150,11 +158,11 @@ export default function Dashboard() {
                     <div className="stat-card">
                         <div className="stat-header">
                             <span className="stat-label">Total Gain</span>
-                            <div className="stat-icon" style={{ background: totalGain >= 0 ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)', color: totalGain >= 0 ? '#10b981' : '#ef4444' }}>
+                            <div className="stat-icon" style={{ background: totalGain >= 0 ? 'rgba(5, 150, 105,0.12)' : 'rgba(220, 38, 38,0.12)', color: totalGain >= 0 ? '#059669' : '#DC2626' }}>
                                 <ArrowUpRight size={18} />
                             </div>
                         </div>
-                        <div className="stat-value" style={{ color: totalGain >= 0 ? '#10b981' : '#ef4444' }}>
+                        <div className="stat-value" style={{ color: totalGain >= 0 ? '#059669' : '#DC2626' }}>
                             {totalGain >= 0 ? '+' : ''}{formatCurrency(totalGain)}
                         </div>
                         <div className="stat-sub">Absolute Returns: {formatPercent(gainPercent)}</div>
@@ -163,7 +171,7 @@ export default function Dashboard() {
                     <div className="stat-card">
                         <div className="stat-header">
                             <span className="stat-label">XIRR Rate</span>
-                            <div className="stat-icon" style={{ background: 'rgba(240,180,41,0.12)', color: '#f0b429' }}> {/* Gold */}
+                            <div className="stat-icon" style={{ background: 'rgba(107, 114, 128,0.12)', color: '#6B7280' }}> {/* Gold */}
                                 <Percent size={18} />
                             </div>
                         </div>
@@ -274,14 +282,14 @@ export default function Dashboard() {
 
                 {/* Promo Banner */}
                 <div className="promo-banner" style={{
-                    background: 'radial-gradient(circle at right, rgba(240,180,41,0.1), var(--bg-card))',
-                    border: '1px solid rgba(240,180,41,0.2)'
+                    background: 'radial-gradient(circle at right, rgba(107, 114, 128,0.1), var(--bg-card))',
+                    border: '1px solid rgba(107, 114, 128,0.2)'
                 }}>
                     <div>
                         <h3 style={{ color: '#fff' }}>Optimize your portfolio</h3>
                         <p style={{ color: 'var(--text-secondary)' }}>Our AI-driven analysis suggests you could save ₹1,200 in fees.</p>
                     </div>
-                    <button className="btn" style={{ background: 'rgba(240,180,41,0.1)', color: '#f0b429', border: '1px solid rgba(240,180,41,0.3)' }}>Start Optimization</button>
+                    <button className="btn" style={{ background: 'rgba(107, 114, 128,0.1)', color: '#6B7280', border: '1px solid rgba(107, 114, 128,0.3)' }}>Start Optimization</button>
                 </div>
             </div>
         </>

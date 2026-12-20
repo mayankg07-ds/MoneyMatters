@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { stopDemoTour } from '../demo/demoTour';
 import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/react';
 
 import LandingNavbar from '../components/landing/LandingNavbar';
@@ -15,6 +17,9 @@ import './Landing.css';
 
 export default function Login() {
     const navigate = useNavigate();
+
+    // Coming back to the landing page ends any running demo walkthrough
+    useEffect(() => { stopDemoTour(); }, []);
 
     // Post-sign-in destination is set per button via Clerk's forceRedirectUrl
     // (navbar → /dashboard, calculator cards → that calculator, etc.).

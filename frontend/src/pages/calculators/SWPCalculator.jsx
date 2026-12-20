@@ -93,7 +93,7 @@ export default function SWPCalculator() {
         datasets: [
             {
                 label: 'Corpus Balance', data: result.yearlySummary.map(y => y.endingCorpus),
-                borderColor: '#00e5a0', backgroundColor: 'rgba(0,229,160,0.08)', fill: true, tension: 0.4, pointRadius: 3,
+                borderColor: '#0F172A', backgroundColor: 'rgba(15, 23, 42,0.08)', fill: true, tension: 0.4, pointRadius: 3,
             },
         ],
     } : null;
@@ -102,7 +102,7 @@ export default function SWPCalculator() {
         labels: ['Total Withdrawn', 'Returns Earned', 'Final Corpus'],
         datasets: [{
             data: [Number(result.totalWithdrawn), Number(result.totalReturnsEarned), Math.max(0, Number(result.finalCorpusValue))],
-            backgroundColor: ['#ff4c6a', '#00e5a0', '#7c4dff'],
+            backgroundColor: ['#0F172A', '#9CA3AF', '#4B5563'],
             borderWidth: 0, cutout: '65%',
         }]
     } : null;
@@ -170,11 +170,11 @@ export default function SWPCalculator() {
                             <>
                                 {/* Sustainability Hero */}
                                 <div style={{
-                                    background: result.isSustainable ? 'linear-gradient(135deg, #00bcd4, #00e5a0)' : 'linear-gradient(135deg, #ff4c6a, #ffb347)',
-                                    borderRadius: 'var(--border-radius-lg)', padding: '32px 28px', textAlign: 'center', color: '#0a1929', position: 'relative', overflow: 'hidden'
+                                    background: result.isSustainable ? '#0F172A' : '#B91C1C',
+                                    borderRadius: 'var(--border-radius-lg)', padding: '32px 28px', textAlign: 'center', color: '#FFFFFF', position: 'relative', overflow: 'hidden'
                                 }}>
-                                    <div style={{ position: 'absolute', top: -30, right: -30, width: 120, height: 120, borderRadius: '50%', background: 'rgba(255,255,255,0.1)' }}></div>
-                                    <div style={{ position: 'absolute', bottom: -20, left: -20, width: 80, height: 80, borderRadius: '50%', background: 'rgba(255,255,255,0.08)' }}></div>
+                                    <div style={{ position: 'absolute', top: -30, right: -30, width: 120, height: 120, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.06)' }}></div>
+                                    <div style={{ position: 'absolute', bottom: -20, left: -20, width: 80, height: 80, borderRadius: '50%', background: 'rgba(15, 23, 42, 0.06)' }}></div>
                                     <div style={{ fontSize: '0.8rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1, opacity: 0.8, marginBottom: 6 }}>
                                         {result.isSustainable ? '✅ Sustainable Plan' : '⚠️ Corpus Will Deplete'}
                                     </div>
@@ -196,15 +196,15 @@ export default function SWPCalculator() {
                                 <div className="result-row" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
                                     <div className="result-card">
                                         <div className="result-label">Total Withdrawn</div>
-                                        <div className="result-value" style={{ color: '#ff4c6a' }}>{fmt(result.totalWithdrawn)}</div>
+                                        <div className="result-value">{fmt(result.totalWithdrawn)}</div>
                                     </div>
                                     <div className="result-card">
                                         <div className="result-label">Returns Earned</div>
-                                        <div className="result-value" style={{ color: '#00e5a0' }}>{fmt(result.totalReturnsEarned)}</div>
+                                        <div className="result-value" style={{ color: '#0F172A' }}>{fmt(result.totalReturnsEarned)}</div>
                                     </div>
                                     <div className="result-card">
                                         <div className="result-label">Final Corpus</div>
-                                        <div className="result-value" style={{ color: '#7c4dff' }}>{fmt(result.finalCorpusValue)}</div>
+                                        <div className="result-value" style={{ color: '#4B5563' }}>{fmt(result.finalCorpusValue)}</div>
                                     </div>
                                 </div>
 
@@ -217,8 +217,8 @@ export default function SWPCalculator() {
                                                     responsive: true, maintainAspectRatio: false,
                                                     plugins: { legend: { display: false } },
                                                     scales: {
-                                                        x: { grid: { display: false }, ticks: { color: '#5a6f83' } },
-                                                        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#5a6f83', callback: v => v >= 10000000 ? '₹' + (v / 10000000).toFixed(1) + 'Cr' : '₹' + (v / 100000).toFixed(0) + 'L' } }
+                                                        x: { grid: { display: false }, ticks: { color: '#9CA3AF' } },
+                                                        y: { grid: { color: 'rgba(15, 23, 42, 0.06)' }, ticks: { color: '#9CA3AF', callback: v => v >= 10000000 ? '₹' + (v / 10000000).toFixed(1) + 'Cr' : '₹' + (v / 100000).toFixed(0) + 'L' } }
                                                     }
                                                 }} />
                                             </div>
@@ -228,7 +228,7 @@ export default function SWPCalculator() {
                                         <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 12 }}>
                                             <h3>Money Flow</h3>
                                             <div style={{ width: 170, height: 170 }}>
-                                                <Doughnut data={wdVsReturn} options={{ responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: '#8899aa', font: { size: 10 } }, position: 'bottom' } } }} />
+                                                <Doughnut data={wdVsReturn} options={{ responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: '#4B5563', font: { size: 10 } }, position: 'bottom' } } }} />
                                             </div>
                                         </div>
                                     )}
@@ -245,8 +245,8 @@ export default function SWPCalculator() {
                                                     <tr key={y.year}>
                                                         <td>{y.year}</td>
                                                         <td>{fmt(y.startingCorpus)}</td>
-                                                        <td style={{ color: '#00e5a0' }}>+{fmt(y.totalReturns)}</td>
-                                                        <td style={{ color: '#ff4c6a' }}>-{fmt(y.totalWithdrawals)}</td>
+                                                        <td style={{ color: '#0F172A' }}>+{fmt(y.totalReturns)}</td>
+                                                        <td style={{ color: '#4B5563' }}>-{fmt(y.totalWithdrawals)}</td>
                                                         <td style={{ fontWeight: 600 }}>{fmt(y.endingCorpus)}</td>
                                                         <td><span className={`badge badge-${y.corpusGrowing ? 'buy' : 'sell'}`}>{y.corpusGrowing ? 'Growing' : 'Shrinking'}</span></td>
                                                     </tr>
@@ -263,7 +263,7 @@ export default function SWPCalculator() {
                             </>
                         ) : (
                             <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300, flexDirection: 'column', gap: 16 }}>
-                                <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(255,76,106,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>💎</div>
+                                <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(220, 38, 38,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>💎</div>
                                 <p style={{ color: 'var(--text-muted)', fontSize: '1rem' }}>Set parameters and click Calculate SWP</p>
                             </div>
                         )}

@@ -91,9 +91,9 @@ export default function LoanCalculator() {
                         {result ? (
                             <>
                                 {/* Gradient EMI Card */}
-                                <div style={{ background: 'linear-gradient(135deg, #00bcd4, #00e5a0)', borderRadius: 'var(--border-radius-lg)', padding: '36px 32px', textAlign: 'center', color: '#0a1929', position: 'relative', overflow: 'hidden' }}>
-                                    <div style={{ position: 'absolute', top: -30, right: -30, width: 120, height: 120, borderRadius: '50%', background: 'rgba(255,255,255,0.1)' }}></div>
-                                    <div style={{ position: 'absolute', bottom: -20, left: -20, width: 80, height: 80, borderRadius: '50%', background: 'rgba(255,255,255,0.08)' }}></div>
+                                <div style={{ background: '#0F172A', borderRadius: 'var(--border-radius-lg)', padding: '36px 32px', textAlign: 'center', color: '#FFFFFF', position: 'relative', overflow: 'hidden' }}>
+                                    <div style={{ position: 'absolute', top: -30, right: -30, width: 120, height: 120, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.06)' }}></div>
+                                    <div style={{ position: 'absolute', bottom: -20, left: -20, width: 80, height: 80, borderRadius: '50%', background: 'rgba(15, 23, 42, 0.06)' }}></div>
                                     <div style={{ fontSize: '0.85rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1, opacity: 0.8, marginBottom: 8 }}>Monthly EMI</div>
                                     <div style={{ fontFamily: 'Outfit', fontSize: '3rem', fontWeight: 800, marginBottom: 4 }}>{fmt(result.monthlyEMI)}</div>
                                     <div style={{ display: 'flex', justifyContent: 'center', gap: 32, marginTop: 16, fontSize: '0.85rem', fontWeight: 600 }}>
@@ -106,7 +106,7 @@ export default function LoanCalculator() {
                                 <div className="two-col">
                                     <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
                                         <div style={{ width: 180, height: 180, position: 'relative' }}>
-                                            <Doughnut data={{ labels: ['Principal', 'Interest'], datasets: [{ data: [principal, interest], backgroundColor: ['#00bcd4', '#7c4dff'], borderWidth: 0, cutout: '70%' }] }} options={{ responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } } }} />
+                                            <Doughnut data={{ labels: ['Principal', 'Interest'], datasets: [{ data: [principal, interest], backgroundColor: ['#9CA3AF', '#4B5563'], borderWidth: 0, cutout: '70%' }] }} options={{ responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } } }} />
                                             <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', textAlign: 'center' }}>
                                                 <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total</div>
                                                 <div style={{ fontSize: '0.9rem', fontWeight: 700 }}>100%</div>
@@ -117,12 +117,12 @@ export default function LoanCalculator() {
                                         <div className="result-card">
                                             <div className="result-label">Principal Loan</div>
                                             <div className="result-value">{fmt(principal)}</div>
-                                            <div className="result-sub" style={{ color: '#00bcd4' }}>{(principal / (principal + interest) * 100).toFixed(1)}%</div>
+                                            <div className="result-sub" style={{ color: '#9CA3AF' }}>{(principal / (principal + interest) * 100).toFixed(1)}%</div>
                                         </div>
                                         <div className="result-card">
                                             <div className="result-label">Total Interest</div>
-                                            <div className="result-value" style={{ color: '#7c4dff' }}>{fmt(interest)}</div>
-                                            <div className="result-sub" style={{ color: '#7c4dff' }}>{(interest / (principal + interest) * 100).toFixed(1)}%</div>
+                                            <div className="result-value" style={{ color: '#4B5563' }}>{fmt(interest)}</div>
+                                            <div className="result-sub" style={{ color: '#4B5563' }}>{(interest / (principal + interest) * 100).toFixed(1)}%</div>
                                         </div>
                                     </div>
                                 </div>
@@ -141,14 +141,14 @@ export default function LoanCalculator() {
                                         </div>
                                         <div className="data-table-wrapper">
                                             <table className="data-table">
-                                                <thead><tr><th>{viewMode === 'yearly' ? 'Year' : 'Month'}</th><th>Opening Balance</th><th>EMI</th><th style={{ color: '#00bcd4' }}>Principal</th><th style={{ color: '#7c4dff' }}>Interest</th><th>Closing Balance</th></tr></thead>
+                                                <thead><tr><th>{viewMode === 'yearly' ? 'Year' : 'Month'}</th><th>Opening Balance</th><th>EMI</th><th style={{ color: '#9CA3AF' }}>Principal</th><th style={{ color: '#4B5563' }}>Interest</th><th>Closing Balance</th></tr></thead>
                                                 <tbody>{schedule.slice(0, viewMode === 'yearly' ? tenure : 12).map((r, i) => (
                                                     <tr key={i}>
                                                         <td>{r.year || i + 1}</td>
                                                         <td>{fmt(i === 0 ? principal : schedule[i - 1]?.balance || schedule[i - 1]?.remainingBalance)}</td>
                                                         <td>{fmt(result.monthlyEMI * (viewMode === 'yearly' ? 12 : 1))}</td>
-                                                        <td style={{ color: '#00bcd4', fontWeight: 600 }}>{fmt(r.principal || r.principalPaid)}</td>
-                                                        <td style={{ color: '#7c4dff' }}>{fmt(r.interest || r.interestPaid)}</td>
+                                                        <td style={{ color: '#9CA3AF', fontWeight: 600 }}>{fmt(r.principal || r.principalPaid)}</td>
+                                                        <td style={{ color: '#4B5563' }}>{fmt(r.interest || r.interestPaid)}</td>
                                                         <td>{fmt(r.balance || r.remainingBalance)}</td>
                                                     </tr>
                                                 ))}</tbody>
@@ -164,7 +164,7 @@ export default function LoanCalculator() {
                             </>
                         ) : (
                             <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300, flexDirection: 'column', gap: 16 }}>
-                                <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(0,188,212,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>🏦</div>
+                                <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(156, 163, 175,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>🏦</div>
                                 <p style={{ color: 'var(--text-muted)', fontSize: '1rem' }}>Set loan details and click Analyze</p>
                             </div>
                         )}

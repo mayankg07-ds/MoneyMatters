@@ -1,6 +1,6 @@
 export default function LandingFooter() {
     return (
-        <footer style={{
+        <footer className="land-dark" style={{
             borderTop: '1px solid var(--land-border-subtle)',
             padding: '80px 0 40px 0',
             background: 'var(--land-bg-primary)'
@@ -11,8 +11,8 @@ export default function LandingFooter() {
                     {/* Brand Col */}
                     <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-                            <span style={{ color: '#10b981', fontSize: '24px', lineHeight: 1 }}>◈</span>
-                            <span className="font-display" style={{ fontWeight: 700, fontSize: '20px', color: '#fff', letterSpacing: '0.5px' }}>
+                            <span style={{ color: 'var(--land-accent-green)', fontSize: '24px', lineHeight: 1 }}>◈</span>
+                            <span className="font-display" style={{ fontWeight: 700, fontSize: '20px', color: 'var(--land-text-primary)', letterSpacing: '0.5px' }}>
                                 MoneyMatters
                             </span>
                         </div>
@@ -23,7 +23,7 @@ export default function LandingFooter() {
 
                     {/* Links 1 */}
                     <div>
-                        <div style={{ color: '#fff', fontWeight: 600, marginBottom: '20px', fontSize: '14px' }}>Calculators</div>
+                        <div style={{ color: 'var(--land-text-primary)', fontWeight: 600, marginBottom: '20px', fontSize: '14px' }}>Calculators</div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                             {["SIP Calculator", "EMI / Loan", "Retirement Planner", "FD / RD / PPF"].map(l => (
                                 <a key={l} href="#" style={{ color: 'var(--land-text-secondary)', fontSize: '14px', textDecoration: 'none' }}>{l}</a>
@@ -33,7 +33,7 @@ export default function LandingFooter() {
 
                     {/* Links 2 */}
                     <div>
-                        <div style={{ color: '#fff', fontWeight: 600, marginBottom: '20px', fontSize: '14px' }}>Portfolio</div>
+                        <div style={{ color: 'var(--land-text-primary)', fontWeight: 600, marginBottom: '20px', fontSize: '14px' }}>Portfolio</div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                             {["Holdings", "Transactions", "Analytics", "XIRR Tracker"].map(l => (
                                 <a key={l} href="#" style={{ color: 'var(--land-text-secondary)', fontSize: '14px', textDecoration: 'none' }}>{l}</a>
@@ -43,7 +43,7 @@ export default function LandingFooter() {
 
                     {/* Links 3 */}
                     <div>
-                        <div style={{ color: '#fff', fontWeight: 600, marginBottom: '20px', fontSize: '14px' }}>Company</div>
+                        <div style={{ color: 'var(--land-text-primary)', fontWeight: 600, marginBottom: '20px', fontSize: '14px' }}>Company</div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                             {["About", "GitHub", "Contact"].map(l => (
                                 <a key={l} href="#" style={{ color: 'var(--land-text-secondary)', fontSize: '14px', textDecoration: 'none' }}>{l}</a>

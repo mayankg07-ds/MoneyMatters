@@ -25,6 +25,7 @@
 
 .tv-card {
     background: var(--bg-card);
+    box-shadow: var(--shadow-card);
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius-lg);
     padding: 16px;
@@ -94,12 +95,12 @@
 }
 
 .mkt-actions .mkt-watching {
-    border-color: rgba(240, 180, 41, 0.4);
-    color: var(--accent-secondary);
+    border-color: var(--navy);
+    color: var(--navy);
 }
 
 .mkt-star-on {
-    color: var(--accent-secondary);
+    color: var(--navy);
 }
 
 /* ===== Watchlist card ===== */
@@ -118,7 +119,7 @@
     font-weight: 600;
     padding: 1px 8px;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--mist);
     color: var(--text-secondary);
 }
 
@@ -154,15 +155,15 @@
     padding: 10px 12px;
     border: 1px solid var(--border-subtle);
     border-radius: var(--border-radius-sm);
-    background: rgba(255, 255, 255, 0.015);
+    background: var(--white);
     cursor: pointer;
     transition: border-color var(--transition-normal), background var(--transition-normal);
 }
 
 .mkt-wl-row:hover,
 .mkt-wl-row:focus-visible {
-    border-color: rgba(16, 185, 129, 0.35);
-    background: rgba(16, 185, 129, 0.04);
+    border-color: var(--border-strong);
+    background: var(--paper);
     outline: none;
 }
 
@@ -261,8 +262,8 @@
 }
 
 .mkt-toggle button.active {
-    background: rgba(16, 185, 129, 0.15);
-    color: var(--accent-primary);
+    background: var(--navy);
+    color: var(--white);
 }
 
 /* ===== Search trigger + palette ===== */
@@ -291,8 +292,8 @@
     font-size: 0.68rem;
     padding: 2px 6px;
     border-radius: 4px;
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--text-muted);
+    background: var(--mist);
+    color: var(--slate);
 }
 
 .mkt-search-trigger kbd {
@@ -319,7 +320,7 @@
     background: var(--bg-secondary);
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius-lg);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    box-shadow: var(--shadow-elevated);
     z-index: 1001;
     overflow: hidden;
 }
@@ -380,7 +381,7 @@
 }
 
 .mkt-search-item.active {
-    background: rgba(16, 185, 129, 0.08);
+    background: var(--paper);
 }
 
 .mkt-search-name {
@@ -397,9 +398,9 @@
     font-size: 0.75rem;
 }
 
-.mkt-tag-india { color: #f0b429; background: rgba(240, 180, 41, 0.1); }
-.mkt-tag-us { color: #3b82f6; background: rgba(59, 130, 246, 0.1); }
-.mkt-tag-direct { color: var(--accent-primary); background: rgba(16, 185, 129, 0.1); }
+.mkt-tag-india { color: var(--white); background: var(--navy); }
+.mkt-tag-us { color: var(--navy); background: var(--mist); }
+.mkt-tag-direct { color: var(--slate); background: var(--white); border: 1px solid var(--border-strong); }
 
 .mkt-spin {
     animation: mkt-spin 0.8s linear infinite;

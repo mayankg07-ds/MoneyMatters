@@ -61,10 +61,10 @@ const StaticStat = ({ value, label }) => (
 
 export default function LandingStatsBar() {
     return (
-        <section style={{
-            background: 'rgba(16,185,129,0.04)',
-            borderTop: '1px solid rgba(16,185,129,0.1)',
-            borderBottom: '1px solid rgba(16,185,129,0.1)',
+        <section className="land-dark" style={{
+            background: '#0F172A',
+            borderTop: '1px solid rgba(var(--land-ink-rgb), 0.1)',
+            borderBottom: '1px solid rgba(var(--land-ink-rgb), 0.1)',
             padding: 'var(--section-pad-sm)'
         }}>
             <div className="landing-container">

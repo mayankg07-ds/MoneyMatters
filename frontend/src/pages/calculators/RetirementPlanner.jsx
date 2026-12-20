@@ -95,9 +95,9 @@ export default function RetirementPlanner() {
                                     <div className="hero-label">Required Retirement Corpus</div>
                                     <div className="hero-value">{fmt(result.requiredCorpus)}</div>
                                     <div className="hero-sub">Amount needed at age {retireAge} to sustain lifestyle until {lifeExp}</div>
-                                    <div style={{ position: 'absolute', top: 16, right: 16, background: 'rgba(0,229,160,0.15)', border: '1px solid rgba(0,229,160,0.3)', borderRadius: 'var(--border-radius-sm)', padding: '8px 14px', textAlign: 'right' }}>
+                                    <div style={{ position: 'absolute', top: 16, right: 16, background: 'rgba(15, 23, 42,0.15)', border: '1px solid rgba(15, 23, 42,0.3)', borderRadius: 'var(--border-radius-sm)', padding: '8px 14px', textAlign: 'right' }}>
                                         <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Monthly Income Needed</div>
-                                        <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#00e5a0' }}>{fmt(result.monthlyExpenseAtRetirement || result.requiredCorpus / ((lifeExp - retireAge) * 12))}</div>
+                                        <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0F172A' }}>{fmt(result.monthlyExpenseAtRetirement || result.requiredCorpus / ((lifeExp - retireAge) * 12))}</div>
                                         <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>Inflation adjusted</div>
                                     </div>
                                 </div>
@@ -111,9 +111,9 @@ export default function RetirementPlanner() {
                                     </div>
                                     <div className="result-card">
                                         <div className="result-label">Future Monthly Expense</div>
-                                        <div className="result-value" style={{ color: '#ff4c6a' }}>{fmt(result.monthlyExpenseAtRetirement)}</div>
-                                        <div style={{ fontSize: '0.72rem', color: '#ff4c6a', marginTop: 4 }}>↗ Due to inflation</div>
-                                        <div style={{ height: 4, background: 'var(--border-subtle)', borderRadius: 2, marginTop: 8 }}><div style={{ height: '100%', width: '100%', background: '#ff4c6a', borderRadius: 2 }}></div></div>
+                                        <div className="result-value" style={{ color: '#DC2626' }}>{fmt(result.monthlyExpenseAtRetirement)}</div>
+                                        <div style={{ fontSize: '0.72rem', color: '#DC2626', marginTop: 4 }}>↗ Due to inflation</div>
+                                        <div style={{ height: 4, background: 'var(--border-subtle)', borderRadius: 2, marginTop: 8 }}><div style={{ height: '100%', width: '100%', background: '#DC2626', borderRadius: 2 }}></div></div>
                                     </div>
                                 </div>
 
@@ -143,22 +143,22 @@ export default function RetirementPlanner() {
                                             }
                                             return {
                                                 labels, datasets: [
-                                                    { label: 'Accumulation', data: accData, backgroundColor: 'rgba(0,188,212,0.7)', borderRadius: 4 },
-                                                    { label: 'Withdrawal', data: wdData, backgroundColor: 'rgba(0,229,160,0.6)', borderRadius: 4 },
+                                                    { label: 'Accumulation', data: accData, backgroundColor: 'rgba(156, 163, 175,0.7)', borderRadius: 4 },
+                                                    { label: 'Withdrawal', data: wdData, backgroundColor: 'rgba(15, 23, 42,0.6)', borderRadius: 4 },
                                                 ]
                                             };
-                                        })()} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#8899aa', font: { size: 11 } } } }, scales: { x: { grid: { display: false }, ticks: { color: '#5a6f83' } }, y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#5a6f83', callback: v => v >= 10000000 ? '₹' + (v / 10000000).toFixed(1) + 'Cr' : '₹' + (v / 100000).toFixed(0) + 'L' } } } }} />
+                                        })()} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#4B5563', font: { size: 11 } } } }, scales: { x: { grid: { display: false }, ticks: { color: '#9CA3AF' } }, y: { grid: { color: 'rgba(15, 23, 42, 0.06)' }, ticks: { color: '#9CA3AF', callback: v => v >= 10000000 ? '₹' + (v / 10000000).toFixed(1) + 'Cr' : '₹' + (v / 100000).toFixed(0) + 'L' } } } }} />
                                     </div>
                                 </div>
 
                                 {/* How to Achieve section */}
-                                <div className="card" style={{ borderLeft: '3px solid #00bcd4' }}>
+                                <div className="card" style={{ borderLeft: '3px solid #9CA3AF' }}>
                                     <h3 style={{ marginBottom: 16 }}>How to Achieve This Corpus?</h3>
                                     <div className="result-row">
                                         <div className="result-card">
                                             <div className="result-label" style={{ textTransform: 'uppercase', fontSize: '0.7rem', letterSpacing: '0.5px' }}>Monthly SIP Required</div>
                                             <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 8 }}>
-                                                <div className="result-value" style={{ color: '#00e5a0' }}>{fmt(result.monthlySavingRequired)}</div>
+                                                <div className="result-value" style={{ color: '#0F172A' }}>{fmt(result.monthlySavingRequired)}</div>
                                                 <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>/mo</span>
                                             </div>
                                             <div className="result-sub">Assuming {preRoi}% returns</div>
@@ -166,7 +166,7 @@ export default function RetirementPlanner() {
                                         <div className="result-card">
                                             <div className="result-label" style={{ textTransform: 'uppercase', fontSize: '0.7rem', letterSpacing: '0.5px' }}>Lumpsum Investment</div>
                                             <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 8 }}>
-                                                <div className="result-value" style={{ color: '#00bcd4' }}>{fmt(Math.round(result.requiredCorpus / Math.pow(1 + preRoi / 100, retireAge - age)))}</div>
+                                                <div className="result-value" style={{ color: '#9CA3AF' }}>{fmt(Math.round(result.requiredCorpus / Math.pow(1 + preRoi / 100, retireAge - age)))}</div>
                                                 <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>today</span>
                                             </div>
                                             <div className="result-sub">One-time investment</div>
@@ -185,7 +185,7 @@ export default function RetirementPlanner() {
                             </>
                         ) : (
                             <div className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300, flexDirection: 'column', gap: 16 }}>
-                                <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(124,77,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>🏖️</div>
+                                <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(75, 85, 99,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>🏖️</div>
                                 <p style={{ color: 'var(--text-muted)', fontSize: '1rem' }}>Set parameters and click Plan Retirement</p>
                             </div>
                         )}

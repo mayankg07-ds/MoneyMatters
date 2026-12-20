@@ -33,8 +33,8 @@ export default function PPFCalculator() {
     const chartData = result ? {
         labels: result.yearly.map(y => `Year ${y.year}`),
         datasets: [
-            { label: 'Balance', data: result.yearly.map(y => y.balance), borderColor: '#00e5a0', backgroundColor: 'rgba(0,229,160,0.08)', fill: true, tension: 0.4, pointRadius: 3, borderWidth: 2 },
-            { label: 'Deposited', data: result.yearly.map(y => y.deposited), borderColor: '#7c4dff', backgroundColor: 'rgba(124,77,255,0.08)', fill: true, tension: 0.4, pointRadius: 0, borderWidth: 2, borderDash: [6, 4] },
+            { label: 'Balance', data: result.yearly.map(y => y.balance), borderColor: '#0F172A', backgroundColor: 'rgba(15, 23, 42,0.08)', fill: true, tension: 0.4, pointRadius: 3, borderWidth: 2 },
+            { label: 'Deposited', data: result.yearly.map(y => y.deposited), borderColor: '#4B5563', backgroundColor: 'rgba(75, 85, 99,0.08)', fill: true, tension: 0.4, pointRadius: 0, borderWidth: 2, borderDash: [6, 4] },
         ],
     } : null;
 
@@ -45,7 +45,7 @@ export default function PPFCalculator() {
                 <div className="calc-layout">
                     <div className="card" style={{ padding: 28 }}>
                         <h3 style={{ marginBottom: 20 }}>PPF Details</h3>
-                        <div style={{ padding: '10px 14px', borderRadius: 'var(--border-radius-sm)', background: 'rgba(0,229,160,0.08)', border: '1px solid rgba(0,229,160,0.2)', marginBottom: 20, fontSize: '0.85rem', color: '#00e5a0' }}>
+                        <div style={{ padding: '10px 14px', borderRadius: 'var(--border-radius-sm)', background: 'rgba(15, 23, 42,0.08)', border: '1px solid rgba(15, 23, 42,0.2)', marginBottom: 20, fontSize: '0.85rem', color: '#0F172A' }}>
                             Current PPF Rate: {PPF_RATE}% p.a. (Govt. of India)
                         </div>
                         <div className="calc-field">
@@ -77,15 +77,15 @@ export default function PPFCalculator() {
                             <>
                                 <h3 style={{ marginBottom: 16 }}>Results</h3>
                                 <div className="result-row">
-                                    <div className="result-card"><div className="result-label">Maturity Amount</div><div className="result-value" style={{ color: '#00e5a0' }}>{fmt(result.maturity)}</div></div>
-                                    <div className="result-card"><div className="result-label">Total Interest</div><div className="result-value" style={{ color: '#7c4dff' }}>{fmt(result.interest)}</div></div>
+                                    <div className="result-card"><div className="result-label">Maturity Amount</div><div className="result-value" style={{ color: '#0F172A' }}>{fmt(result.maturity)}</div></div>
+                                    <div className="result-card"><div className="result-label">Total Interest</div><div className="result-value" style={{ color: '#4B5563' }}>{fmt(result.interest)}</div></div>
                                 </div>
                                 <div className="result-row" style={{ marginTop: 12 }}>
                                     <div className="result-card"><div className="result-label">Total Deposited</div><div className="result-value">{fmt(result.totalDeposited)}</div></div>
                                     <div className="result-card"><div className="result-label">Wealth Gain</div><div className="result-value">{((result.interest / result.totalDeposited) * 100).toFixed(1)}%</div></div>
                                 </div>
                                 <div style={{ marginTop: 24, height: 260 }}>
-                                    <Line data={chartData} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#8899aa' } } }, scales: { x: { ticks: { color: '#5a6f83' }, grid: { display: false } }, y: { ticks: { color: '#5a6f83', callback: v => '₹' + (v / 100000).toFixed(0) + 'L' }, grid: { color: 'rgba(255,255,255,0.04)' } } } }} />
+                                    <Line data={chartData} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#4B5563' } } }, scales: { x: { ticks: { color: '#9CA3AF' }, grid: { display: false } }, y: { ticks: { color: '#9CA3AF', callback: v => '₹' + (v / 100000).toFixed(0) + 'L' }, grid: { color: 'rgba(15, 23, 42, 0.06)' } } } }} />
                                 </div>
                                 <div style={{ marginTop: 16, fontSize: '0.82rem', color: 'var(--text-secondary)', background: 'var(--bg-surface)', padding: 14, borderRadius: 'var(--border-radius-sm)' }}>
                                     <strong>Tax Benefit:</strong> PPF investment qualifies for deduction under Section 80C (up to ₹1.5L/year). Interest and maturity amount are fully tax-free (EEE status).

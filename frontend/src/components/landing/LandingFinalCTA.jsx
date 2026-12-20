@@ -7,7 +7,7 @@ export default function LandingFinalCTA() {
     return (
         <section style={{
             padding: 'var(--section-pad-lg)',
-            background: 'radial-gradient(ellipse 60% 100% at 50% 50%, rgba(16,185,129,0.08), transparent)',
+            background: 'radial-gradient(ellipse 60% 100% at 50% 50%, rgba(var(--land-ink-rgb), 0.08), transparent)',
             textAlign: 'center'
         }}>
             <div className="landing-container">

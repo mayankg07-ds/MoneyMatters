@@ -37,8 +37,8 @@ export default function RDCalculator() {
     const chartData = result ? {
         labels: result.yearly.map(y => `Year ${y.year}`),
         datasets: [
-            { label: 'Deposited', data: result.yearly.map(y => y.deposited), backgroundColor: '#00bcd4', borderRadius: 6 },
-            { label: 'Interest', data: result.yearly.map(y => y.value - y.deposited), backgroundColor: '#00e5a0', borderRadius: 6 },
+            { label: 'Deposited', data: result.yearly.map(y => y.deposited), backgroundColor: '#9CA3AF', borderRadius: 6 },
+            { label: 'Interest', data: result.yearly.map(y => y.value - y.deposited), backgroundColor: '#0F172A', borderRadius: 6 },
         ],
     } : null;
 
@@ -76,15 +76,15 @@ export default function RDCalculator() {
                             <>
                                 <h3 style={{ marginBottom: 16 }}>Results</h3>
                                 <div className="result-row">
-                                    <div className="result-card"><div className="result-label">Maturity Amount</div><div className="result-value" style={{ color: '#00e5a0' }}>{fmt(result.maturity)}</div></div>
-                                    <div className="result-card"><div className="result-label">Total Interest</div><div className="result-value" style={{ color: '#00bcd4' }}>{fmt(result.interest)}</div></div>
+                                    <div className="result-card"><div className="result-label">Maturity Amount</div><div className="result-value" style={{ color: '#0F172A' }}>{fmt(result.maturity)}</div></div>
+                                    <div className="result-card"><div className="result-label">Total Interest</div><div className="result-value" style={{ color: '#9CA3AF' }}>{fmt(result.interest)}</div></div>
                                 </div>
                                 <div className="result-row" style={{ marginTop: 12 }}>
                                     <div className="result-card"><div className="result-label">Total Deposited</div><div className="result-value">{fmt(result.totalDeposited)}</div></div>
                                     <div className="result-card"><div className="result-label">Returns Rate</div><div className="result-value">{((result.interest / result.totalDeposited) * 100).toFixed(2)}%</div></div>
                                 </div>
                                 <div style={{ marginTop: 24, height: 260 }}>
-                                    <Bar data={chartData} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#8899aa' } } }, scales: { x: { stacked: true, ticks: { color: '#5a6f83' }, grid: { display: false } }, y: { stacked: true, ticks: { color: '#5a6f83' }, grid: { color: 'rgba(255,255,255,0.04)' } } } }} />
+                                    <Bar data={chartData} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#4B5563' } } }, scales: { x: { stacked: true, ticks: { color: '#9CA3AF' }, grid: { display: false } }, y: { stacked: true, ticks: { color: '#9CA3AF' }, grid: { color: 'rgba(15, 23, 42, 0.06)' } } } }} />
                                 </div>
                                 <ExplainButton
                                     type="RD"
