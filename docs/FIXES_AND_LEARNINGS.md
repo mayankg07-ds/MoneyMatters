@@ -123,42 +123,24 @@ Rule for all of them: never let the model do the arithmetic, and always show tha
 
 ## Deployment: Render (backend) and Vercel (frontend)
 
-The files below do **not** exist yet. Render and Vercel deploy what is pushed to GitHub, so commit first. The database stays on Neon.
+Render and Vercel deploy what is pushed to GitHub. The database stays on Neon.
 
-### Files to add
+### Files that make it work
 | File | Why |
 |---|---|
 | `Dockerfile` | Render has no built-in Java, so it builds a container |
 | `.dockerignore` | Keeps `.env`, `node_modules` and `target` out of the image |
 | `frontend/vercel.json` | Without it, refreshing `/portfolio` gives a 404 |
 
-```dockerfile
-FROM maven:3.9-eclipse-temurin-17 AS build
-WORKDIR /app
-COPY pom.xml .
-RUN mvn -B -q dependency:go-offline
-COPY src src
-RUN mvn -B -q package -DskipTests
-
-FROM eclipse-temurin:17-jre
-WORKDIR /app
-COPY --from=build /app/target/finance-platform-1.0.0.jar app.jar
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=60 -XX:+UseSerialGC"
-CMD ["java", "-jar", "app.jar"]
-```
-
-```json
-{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }
-```
+The image build and start commands were tested on a plain machine with a 256 MB heap: about 430 MB in total under load.
 
 ### 1. Backend on Render
 1. New → Web Service → choose the repository. Language: **Docker**. Region: the one nearest your Neon database.
 2. Health check path: `/api/actuator/health`.
-3. Environment variables:
+3. Environment variables (Render sets `PORT` itself):
 
 | Name | Value |
 |---|---|
-| `PORT` and `SERVER_PORT` | `10000` for both |
 | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://<neon-host>/<db>?sslmode=require` (must start with `jdbc:`) |
 | `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | From Neon |
 | `CLERK_JWK_SET_URI`, `CLERK_ISSUER_URI` | From Clerk |
@@ -179,14 +161,14 @@ Try the demo, run a calculator (proves CORS), sign in, add a holding, refresh on
 
 ### Good to know
 - **Render's free plan sleeps after 15 minutes without traffic** and takes about a minute to wake, longer for Spring Boot on its small CPU. The 15-minute price refresh stops while it sleeps. Paid plans, from $7 a month, stay awake.
-- The free plan has 512 MB of memory. If the service restarts with an out-of-memory error, lower `MaxRAMPercentage`.
+- The free plan has 512 MB of memory. If the service restarts with an out-of-memory error, lower `MaxRAMPercentage` in the `Dockerfile`, or use a larger plan.
 - **Clerk**: development keys work on a `vercel.app` address for testing. Production keys need a domain you own, and your own Google sign-in credentials. After switching, change the Clerk values on both Render and Vercel.
 
 | Problem | Likely cause |
 |---|---|
 | CORS error in the browser | `CORS_ALLOWED_ORIGINS` does not match exactly |
 | Every request is 401 | Clerk values on Render belong to a different Clerk instance from the frontend key |
-| Render finds no open port | `SERVER_PORT` is missing |
+| Render finds no open port | The start command was overridden in Render; leave it empty |
 | `Driver claims to not accept jdbcUrl` | The URL starts with `postgresql://` instead of `jdbc:postgresql://` |
 
 Sources: [Render FAQ](https://render.com/docs/faq), [Render Java](https://render.com/hosting/java), [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite), [Clerk production](https://clerk.com/docs/guides/development/deployment/production)

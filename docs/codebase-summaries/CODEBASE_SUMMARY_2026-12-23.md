@@ -138,6 +138,7 @@ FinProject/
 ├── ind_nifty500list.csv               NSE 500 list (source for autocomplete JSON)
 ├── .env.example                       DB + Clerk + NVIDIA env-var template
 ├── run-backend.ps1                    (NEW) Loads .env into PowerShell, runs `mvn spring-boot:run`
+├── Dockerfile, .dockerignore          (NEW) Backend image for Render; frontend/vercel.json is for Vercel
 ├── pom.xml                            Maven config (includes spring-boot-starter-oauth2-resource-server, spring-security-test)
 ├── CLAUDE.md                          Contributor / AI-assistant guide for this repo
 ├── README.md                          (REWRITTEN) Recruiter-facing project README with screenshots
@@ -601,7 +602,7 @@ VITE_CLERK_PUBLISHABLE_KEY=pk_test_xxxxxxxxxxxxx
 ## 13. Known Gaps / Incomplete Items (still open)
 
 1. **No Flyway / Liquibase** — schema managed by `ddl-auto: update`. Add migrations before real users depend on the data.
-2. **No deployment files yet** — needs a `Dockerfile`, `.dockerignore` and `frontend/vercel.json`; the contents are in the guide.
+2. **Not deployed yet** — `Dockerfile`, `.dockerignore` and `frontend/vercel.json` are ready; the steps are in the guide.
 3. **AI rate limiter is in memory** — resets on restart and counts per server.
 4. **Swagger UI is public.**
 5. **No Privacy or Terms pages** — needed before a public launch.

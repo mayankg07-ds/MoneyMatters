@@ -1,0 +1,5 @@
+# Only what the build needs. Everything else, .env included, stays out of the image.
+*
+!pom.xml
+!src
+src/test
