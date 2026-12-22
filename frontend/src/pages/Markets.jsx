@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import Header from '../components/Header';
 import TradingViewWidget from '../components/markets/TradingViewWidget';
-import StockSearch from '../components/markets/StockSearch';
 import WatchlistCard from '../components/markets/WatchlistCard';
 import {
     MARKET_OVERVIEW_CONFIG,
@@ -33,7 +32,7 @@ export default function Markets() {
 
     return (
         <>
-            <Header title="Markets" subtitle="Live Indian & US market overview" actions={<StockSearch />} />
+            <Header title="Markets" subtitle="Live Indian & US market overview" />
             <div className="page-content mkt-page">
                 <WatchlistCard />
                 <div className="mkt-grid">

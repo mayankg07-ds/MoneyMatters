@@ -9,6 +9,7 @@
 
     width: var(--sidebar-width);
     height: 100vh;
+    height: 100dvh; /* phones: excludes the browser's address bar */
     position: fixed;
     top: 0;
     left: 0;
@@ -71,14 +72,6 @@
 .sidebar-collapse-btn:hover {
     color: var(--text-primary);
     background: rgba(255, 255, 255, 0.08);
-}
-
-.sidebar-brand-text {
-    font-family: 'Outfit', sans-serif;
-    font-size: 1.4rem;
-    font-weight: 800 !important;
-    text-transform: uppercase;
-    letter-spacing: 1px;
 }
 
 .sidebar-nav {
@@ -165,12 +158,20 @@
 .user-info {
     display: flex;
     flex-direction: column;
+    min-width: 0;
 }
 
 .user-name {
     font-size: 0.85rem;
     font-weight: 600;
     color: var(--text-heading);
+}
+
+.user-name,
+.user-role {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .user-role {
@@ -197,11 +198,11 @@
 .sidebar-toggle {
     display: none;
     position: fixed;
-    top: 16px;
-    left: 16px;
+    top: calc(var(--banner-height) + 10px);
+    left: 12px;
     z-index: 200;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border-radius: 10px;
     border: 1px solid var(--navy);
     background: var(--navy);
@@ -271,7 +272,12 @@
         transform: translateX(0);
     }
 
-    .main-content {
-        margin-left: 0;
+    /* beside the open drawer, so it does not cover the logo */
+    .sidebar-toggle.open {
+        left: calc(var(--sidebar-width) + 10px);
+    }
+
+    .nav-link {
+        min-height: 44px;
     }
 }

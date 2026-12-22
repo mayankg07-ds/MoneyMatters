@@ -1,6 +1,11 @@
 import { AxiosError } from 'axios';
 import { DEMO_STORE_KEY } from './demoMode';
-import { buildSeedStore, buildSummary, buildAnalytics, deriveHolding, makeTx, KNOWN_PRICES } from './demoData';
+import {
+    buildSeedStore, buildSummary, buildAnalytics, buildRangeAnalytics, buildHistory,
+    deriveHolding, rebuildHolding, makeTx, KNOWN_PRICES,
+} from './demoData';
+import { byDate, DemoError, round2 } from './demoLedger';
+import { isoDate } from '../lib/format';
 import { POPULAR_STOCKS } from '../components/markets/marketConfig';
 
 /**
@@ -29,8 +34,7 @@ function save(store) {
 
 // ─── Helpers ───
 
-const round2 = (n) => Math.round(n * 100) / 100;
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => isoDate();
 
 /** Stable pseudo-random number in [0, 1) derived from a string. */
 function hash01(str) {
@@ -118,69 +122,55 @@ function route(config, store) {
         return ok(store.holdings, 'Prices refreshed');
     }
     if (method === 'post' && url === '/portfolio/holdings') {
-        const qty = Number(body.quantity), avg = Number(body.avgBuyPrice);
-        if (!(qty > 0) || !(avg > 0)) throw 400;
-        const h = deriveHolding({
-            id: store.nextId++, userId: 'demo-user', assetType: body.assetType || 'STOCK', assetName: body.assetName,
-            assetSymbol: String(body.assetSymbol || '').toUpperCase(), exchange: body.exchange || 'NSE',
-            quantity: qty, avgBuyPrice: avg, currentPrice: priceFor(body.assetSymbol, avg), purchaseDate: body.purchaseDate || today(),
+        const symbol = symbolOf(body);
+        if (store.holdings.some(h => h.assetSymbol === symbol)) {
+            throw new DemoError(409, `You already hold ${symbol}. Record a BUY transaction to add more.`);
+        }
+        recordTransaction(store, {
+            ...body, transactionType: 'BUY', pricePerUnit: body.avgBuyPrice, charges: 0,
+            transactionDate: body.purchaseDate || today(), notes: 'Initial holding creation',
         });
-        store.holdings.unshift(h);
-        save(store);
-        return ok(h, 'Holding created');
+        return ok(store.holdings.find(h => h.assetSymbol === symbol), 'Holding created');
     }
     if ((m = url.match(/^\/portfolio\/holdings\/(\d+)(\/refresh-price)?$/))) {
-        const id = Number(m[1]);
-        const idx = store.holdings.findIndex(h => h.id === id);
-        if (idx < 0) throw 404;
-        if (method === 'get') return ok(store.holdings[idx]);
+        const holding = store.holdings.find(h => h.id === Number(m[1]));
+        if (!holding) throw new DemoError(404, 'Holding not found');
+        if (method === 'get') return ok(holding);
+        if (method === 'post' && m[2]) return ok(holding, 'Price refreshed');
+        if (method === 'put') return ok(updateHolding(store, holding, body), 'Holding updated');
         if (method === 'delete') {
-            store.holdings.splice(idx, 1);
+            store.holdings = store.holdings.filter(h => h !== holding);
+            store.transactions = store.transactions.filter(t => t.assetSymbol !== holding.assetSymbol);
             save(store);
             return ok(null, 'Holding deleted');
-        }
-        if (method === 'post' && m[2]) return ok(store.holdings[idx], 'Price refreshed');
-        if (method === 'put') {
-            const prev = store.holdings[idx];
-            const avg = Number(body.avgBuyPrice ?? prev.avgBuyPrice);
-            const symbolChanged = body.assetSymbol && body.assetSymbol.toUpperCase() !== prev.assetSymbol;
-            store.holdings[idx] = deriveHolding({
-                ...prev, ...body,
-                assetSymbol: String(body.assetSymbol || prev.assetSymbol).toUpperCase(),
-                quantity: Number(body.quantity ?? prev.quantity), avgBuyPrice: avg,
-                currentPrice: symbolChanged ? priceFor(body.assetSymbol, avg) : prev.currentPrice,
-            });
-            save(store);
-            return ok(store.holdings[idx], 'Holding updated');
         }
     }
 
     // Transactions
-    if (method === 'get' && url === '/portfolio/transactions/user') {
-        return ok([...store.transactions].sort((a, b) => b.transactionDate.localeCompare(a.transactionDate) || b.id - a.id));
-    }
+    const newestFirst = () => [...store.transactions].sort((a, b) => byDate(b, a));
+    if (method === 'get' && url === '/portfolio/transactions/user') return ok(newestFirst());
     if (method === 'get' && url === '/portfolio/transactions/user/date-range') {
-        return ok(store.transactions.filter(t => (!params.startDate || t.transactionDate >= params.startDate) && (!params.endDate || t.transactionDate <= params.endDate)));
+        return ok(newestFirst().filter(t => (!params.startDate || t.transactionDate >= params.startDate) && (!params.endDate || t.transactionDate <= params.endDate)));
     }
     if (method === 'get' && (m = url.match(/^\/portfolio\/transactions\/user\/symbol\/([^/]+)$/))) {
-        return ok(store.transactions.filter(t => t.assetSymbol === decodeURIComponent(m[1]).toUpperCase()));
+        return ok(newestFirst().filter(t => t.assetSymbol === decodeURIComponent(m[1]).toUpperCase()));
     }
     if (method === 'post' && url === '/portfolio/transactions') return ok(recordTransaction(store, body), 'Transaction recorded');
     if (method === 'delete' && (m = url.match(/^\/portfolio\/transactions\/(\d+)$/))) {
-        // Like the real backend, deleting does not reverse the holding change.
-        store.transactions = store.transactions.filter(t => t.id !== Number(m[1]));
-        save(store);
+        deleteTransaction(store, Number(m[1]));
         return ok(null, 'Transaction deleted');
     }
 
     // Analytics
-    if (method === 'get' && url.startsWith('/portfolio/analytics/user')) return ok(buildAnalytics(store.holdings, store.transactions));
+    if (method === 'get' && url === '/portfolio/analytics/user') return ok(buildAnalytics(store));
+    if (method === 'get' && url === '/portfolio/analytics/user/date-range') return ok(buildRangeAnalytics(store, params.startDate, params.endDate));
+    if (method === 'get' && url === '/portfolio/analytics/user/history') return ok(buildHistory(store, params.startDate));
 
     // Prices
     if (method === 'get' && (m = url.match(/^\/portfolio\/prices\/(current|details)\/([^/]+)$/))) {
         const sym = decodeURIComponent(m[2]).toUpperCase();
         const price = store.holdings.find(h => h.assetSymbol === sym)?.currentPrice ?? quoteFor(toStock(`BSE:${sym}`)).price;
-        return ok(m[1] === 'current' ? price : { symbol: sym, ...quoteFor(toStock(`BSE:${sym}`)), price });
+        return ok(m[1] === 'current' ? { symbol: sym, price } : { symbol: sym, ...quoteFor(toStock(`BSE:${sym}`)), price });
     }
 
     // Market search / resolve
@@ -212,52 +202,93 @@ function route(config, store) {
     }
 
     // AI
-    if (method === 'get' && url === '/ai/quota') return ok({ remainingRequests: 0, limit: 0 });
-    if (url.startsWith('/ai/')) return ok({ explanation: AI_NOTE, remainingRequests: 0 });
+    if (method === 'get' && url === '/ai/quota') return ok({ remaining: 0 });
+    if (url.startsWith('/ai/')) return ok({ explanation: AI_NOTE, remainingRequests: null });
 
     throw 404;
 }
 
+const symbolOf = (body) => String(body.assetSymbol || '').trim().toUpperCase();
+
 function recordTransaction(store, body) {
     const type = String(body.transactionType || 'BUY').toUpperCase();
-    const symbol = String(body.assetSymbol || '').toUpperCase();
-    const qty = Number(body.quantity), price = Number(body.pricePerUnit);
-    if (!symbol || !(qty > 0) || !(price >= 0)) throw 400;
+    const symbol = symbolOf(body);
+    const quantity = Number(body.quantity), price = Number(body.pricePerUnit);
+    const free = type === 'BONUS' || type === 'SPLIT';
+    if (!symbol) throw new DemoError(400, 'Asset symbol required');
+    if (!(quantity > 0)) throw new DemoError(400, 'Quantity must be positive');
+    if (!(price > 0 || (free && price === 0))) throw new DemoError(400, 'Price per unit must be positive');
+    if ((body.transactionDate || today()) > today()) throw new DemoError(400, 'Transaction date cannot be in the future');
 
-    let h = store.holdings.find(x => x.assetSymbol === symbol);
-    const tx = {
-        transactionType: type, assetType: body.assetType || h?.assetType || 'STOCK', assetName: body.assetName || h?.assetName || symbol,
-        assetSymbol: symbol, exchange: body.exchange || 'NSE', quantity: qty, pricePerUnit: price,
-        charges: Number(body.charges || 0), transactionDate: body.transactionDate || today(), notes: body.notes || '',
-    };
+    const before = store.holdings.find(h => h.assetSymbol === symbol);
+    const tx = makeTx(store.nextId++, {
+        transactionType: type, assetType: body.assetType || 'STOCK', assetName: body.assetName || symbol, assetSymbol: symbol,
+        quantity, pricePerUnit: price, charges: Number(body.charges || 0),
+        transactionDate: body.transactionDate || today(), notes: body.notes || '',
+    });
+    const holding = rebuildHolding(store, symbol, [...store.transactions, tx], before ? undefined : {
+        assetName: tx.assetName, assetType: tx.assetType, exchange: body.exchange || 'NSE', currentPrice: priceFor(symbol, price),
+    });
+    if (free) scalePrice(store, holding, before);
+    save(store);
+    return store.transactions.find(t => t.id === tx.id);
+}
 
-    if (type === 'BUY') {
-        if (h) {
-            const newQty = h.quantity + qty;
-            Object.assign(h, deriveHolding({ ...h, quantity: newQty, avgBuyPrice: round2((h.quantity * h.avgBuyPrice + qty * price) / newQty) }));
-        } else {
-            h = deriveHolding({
-                id: store.nextId++, userId: 'demo-user', assetType: tx.assetType, assetName: tx.assetName, assetSymbol: symbol,
-                exchange: tx.exchange, quantity: qty, avgBuyPrice: price, currentPrice: priceFor(symbol, price), purchaseDate: tx.transactionDate,
-            });
-            store.holdings.unshift(h);
-        }
-    } else if (type === 'SELL') {
-        if (!h || h.quantity < qty) throw 400;
-        tx.realizedGain = round2((price - h.avgBuyPrice) * qty);
-        tx.realizedGainPercent = round2(((price - h.avgBuyPrice) / h.avgBuyPrice) * 100);
-        const left = round2(h.quantity - qty);
-        if (left <= 0) store.holdings = store.holdings.filter(x => x !== h);
-        else Object.assign(h, deriveHolding({ ...h, quantity: left }));
-    } else if ((type === 'BONUS' || type === 'SPLIT') && h) {
-        const newQty = h.quantity + qty;
-        Object.assign(h, deriveHolding({ ...h, quantity: newQty, avgBuyPrice: round2((h.quantity * h.avgBuyPrice) / newQty), currentPrice: type === 'SPLIT' ? round2((h.currentPrice * h.quantity) / newQty) : h.currentPrice }));
+function deleteTransaction(store, id) {
+    const tx = store.transactions.find(t => t.id === id);
+    if (!tx) throw new DemoError(404, 'Transaction not found');
+    const before = store.holdings.find(h => h.assetSymbol === tx.assetSymbol);
+    let holding;
+    try {
+        holding = rebuildHolding(store, tx.assetSymbol, store.transactions.filter(t => t !== tx), before ? undefined : {
+            assetName: tx.assetName, assetType: tx.assetType, exchange: 'NSE', currentPrice: priceFor(tx.assetSymbol, tx.pricePerUnit),
+        });
+    } catch (e) {
+        if (!(e instanceof DemoError)) throw e;
+        throw new DemoError(409, `This ${tx.transactionType} cannot be deleted because later ${tx.assetSymbol} transactions depend on it. Delete those first.`);
+    }
+    if (tx.transactionType === 'BONUS' || tx.transactionType === 'SPLIT') scalePrice(store, holding, before);
+    save(store);
+}
+
+/** The market price moves with a bonus or split, so the position keeps its value. */
+function scalePrice(store, holding, before) {
+    if (!holding || !before) return;
+    const currentPrice = round2((before.currentPrice * before.quantity) / holding.quantity);
+    store.holdings = store.holdings.map(h => (h === holding ? deriveHolding({ ...h, currentPrice }) : h));
+}
+
+function updateHolding(store, holding, body) {
+    const symbol = symbolOf(body) || holding.assetSymbol;
+    const quantity = Number(body.quantity), price = Number(body.avgBuyPrice);
+    const date = body.purchaseDate || holding.purchaseDate;
+    const ledger = store.transactions.filter(t => t.assetSymbol === holding.assetSymbol);
+    const trades = ledger.filter(t => t.transactionType !== 'DIVIDEND');
+    if (!(quantity > 0) || !(price > 0)) throw new DemoError(400, 'Quantity and price must be positive');
+
+    const changed = quantity !== holding.quantity || price !== holding.avgBuyPrice || date !== holding.purchaseDate;
+    if (changed && trades.length !== 1) {
+        throw new DemoError(409, `Quantity, price and date come from this holding's ${trades.length} transactions. Add or delete a transaction to change them.`);
+    }
+    const renamed = symbol !== holding.assetSymbol;
+    if (renamed && store.transactions.some(t => t.assetSymbol === symbol)) {
+        throw new DemoError(409, `You already have transactions for ${symbol}`);
     }
 
-    const saved = makeTx(store.nextId++, { ...tx, holdingId: h?.id ?? null });
-    store.transactions.unshift(saved);
+    const details = { assetSymbol: symbol, assetName: body.assetName || holding.assetName, assetType: body.assetType || holding.assetType };
+    const transactions = store.transactions.map(t => {
+        if (!ledger.includes(t)) return t;
+        const edited = { ...t, ...details };
+        return changed && t === trades[0]
+            ? makeTx(t.id, { ...edited, quantity, pricePerUnit: price, transactionDate: date }) : edited;
+    });
+    store.holdings = store.holdings.map(h => (h === holding ? { ...h, assetSymbol: symbol } : h));
+    const updated = rebuildHolding(store, symbol, transactions, {
+        ...details, exchange: body.exchange || holding.exchange,
+        currentPrice: renamed ? priceFor(symbol, price) : holding.currentPrice,
+    });
     save(store);
-    return saved;
+    return updated;
 }
 
 // ─── Adapter ───
@@ -275,6 +306,7 @@ export async function demoAdapter(config, realAdapter) {
         return { data, status: 200, statusText: 'OK', headers: { 'content-type': 'application/json' }, config, request: {} };
     } catch (e) {
         if (typeof e === 'number') throw fail(config, e, MESSAGES[e] || 'Error');
+        if (e instanceof DemoError) throw fail(config, e.status, e.message);
         throw e;
     }
 }

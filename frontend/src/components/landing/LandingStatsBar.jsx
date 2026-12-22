@@ -1,4 +1,4 @@
-import { motion, useInView } from 'framer-motion';
+import { motion, useInView } from 'motion/react';
 import { useRef, useEffect, useState } from 'react';
 
 // Simple count up hook
@@ -38,7 +38,7 @@ const StatItem = ({ end, suffix, label }) => {
 
     return (
         <div ref={ref} style={{ textAlign: 'center' }}>
-            <div className="font-display" style={{ fontSize: '48px', fontWeight: 700, color: 'var(--land-accent-green)', marginBottom: '8px' }}>
+            <div className="font-display" style={{ fontSize: 'clamp(30px, 8vw, 48px)', fontWeight: 700, color: 'var(--land-accent-green)', marginBottom: '8px' }}>
                 {end >= 1000 ? (count / 1000).toFixed(1).replace('.0', '') + 'k' : count}{suffix}
             </div>
             <div style={{ fontSize: '13px', color: 'var(--land-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
@@ -50,7 +50,7 @@ const StatItem = ({ end, suffix, label }) => {
 
 const StaticStat = ({ value, label }) => (
     <div style={{ textAlign: 'center' }}>
-        <div className="font-display" style={{ fontSize: '48px', fontWeight: 700, color: 'var(--land-accent-green)', marginBottom: '8px' }}>
+        <div className="font-display" style={{ fontSize: 'clamp(30px, 8vw, 48px)', fontWeight: 700, color: 'var(--land-accent-green)', marginBottom: '8px' }}>
             {value}
         </div>
         <div style={{ fontSize: '13px', color: 'var(--land-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
@@ -68,11 +68,7 @@ export default function LandingStatsBar() {
             padding: 'var(--section-pad-sm)'
         }}>
             <div className="landing-container">
-                <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(4, 1fr)',
-                    gap: '24px'
-                }}>
+                <div className="land-stats">
                     {/* Product facts only — no user/usage claims */}
                     <StatItem end={9} suffix="" label="Financial Calculators" />
                     <StaticStat value="₹0" label="Cost to Use" />

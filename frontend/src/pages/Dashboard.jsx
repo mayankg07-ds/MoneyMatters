@@ -1,114 +1,61 @@
-import { useState, useEffect } from 'react';
-import {
-    Wallet, TrendingUp, ArrowUpRight, Percent,
-    RefreshCw, Plus
-} from 'lucide-react';
-import { Line } from 'react-chartjs-2';
-import {
-    Chart as ChartJS,
-    CategoryScale, LinearScale, PointElement,
-    LineElement, Filler, Tooltip,
-} from 'chart.js';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Wallet, TrendingUp, ArrowUpRight, Percent, RefreshCw, Plus } from 'lucide-react';
 import { useAppUser } from '../demo/demoMode';
 import Header from '../components/Header';
+import PerformanceChart from '../components/PerformanceChart';
 import { holdingsApi, transactionsApi, analyticsApi } from '../services/api';
+import { apiErrorMessage } from '../lib/errors';
+import { inr, inrSigned, percent, percentSigned, shortDate } from '../lib/format';
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip);
+const ICON_COLORS = ['#0F172A', '#374151', '#4B5563', '#6B7280', '#1E293B', '#9CA3AF'];
 
-const formatCurrency = (v) => {
-    if (v == null) return '₹0';
-    const n = Number(v);
-    return '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 0 });
-};
-
-const formatPercent = (v) => {
-    if (v == null) return '0%';
-    return Number(v).toFixed(2) + '%';
+const fetchDashboard = async () => {
+    const [summary, transactions, analytics] = await Promise.all([
+        holdingsApi.getSummary(), transactionsApi.getByUser(), analyticsApi.getByUser(),
+    ]);
+    return { summary: summary.data.data, transactions: transactions.data.data || [], analytics: analytics.data.data };
 };
 
 export default function Dashboard() {
     const navigate = useNavigate();
     const { user } = useAppUser();
     const firstName = user?.firstName || user?.fullName?.split(' ')[0] || user?.username || '';
-    const [summary, setSummary] = useState(null);
-    const [holdings, setHoldings] = useState([]);
-    const [transactions, setTransactions] = useState([]);
-    const [analytics, setAnalytics] = useState(null);
+    const [data, setData] = useState(null);
+    const [error, setError] = useState('');
     const [loading, setLoading] = useState(true);
-    useEffect(() => {
-        loadData();
-    }, []);
+    const [version, setVersion] = useState(0); // bumped by Refresh, so the chart reloads too
 
-    const loadData = async () => {
+    const load = useCallback(() => fetchDashboard()
+        .then(next => { setData(next); setError(''); })
+        .catch(err => { console.error(err); setError(apiErrorMessage(err, 'Could not load your dashboard.')); })
+        .finally(() => setLoading(false)), []);
+
+    useEffect(() => { load(); }, [load]);
+
+    const refresh = async () => {
         setLoading(true);
-        try {
-            const [sumRes, txRes, anaRes] = await Promise.allSettled([
-                holdingsApi.getSummary(),
-                transactionsApi.getByUser(),
-                analyticsApi.getByUser(),
-            ]);
-            if (sumRes.status === 'fulfilled') {
-                setSummary(sumRes.value.data.data);
-                setHoldings(sumRes.value.data.data?.holdings || []);
-            }
-            if (txRes.status === 'fulfilled') setTransactions(txRes.value.data.data || []);
-            if (anaRes.status === 'fulfilled') setAnalytics(anaRes.value.data.data);
-        } catch (e) {
-            console.error(e);
-        }
-        setLoading(false);
+        await load();
+        setVersion(v => v + 1);
     };
 
-    const totalInvested = summary?.totalInvested || 0;
-    const currentValue = summary?.totalCurrentValue || 0;
-    const totalGain = summary?.totalUnrealizedGain || 0;
-    const gainPercent = summary?.totalUnrealizedGainPercent || 0;
-    const xirr = analytics?.xirr || 0;
-
-    const chartData = {
-        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-        datasets: [{
-            data: [
-                totalInvested * 0.7, totalInvested * 0.75, totalInvested * 0.8,
-                totalInvested * 0.82, totalInvested * 0.88, totalInvested * 0.9,
-                totalInvested * 0.85, totalInvested * 0.92, totalInvested * 0.95,
-                totalInvested * 0.98, currentValue * 0.97, currentValue,
-            ],
-            fill: true,
-            borderColor: '#0F172A', // New Emerald
-            backgroundColor: 'rgba(15, 23, 42, 0.08)',
-            tension: 0.4,
-            pointRadius: 0,
-            borderWidth: 2,
-        }],
-    };
-
-    const chartOptions = {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false } },
-        scales: {
-            x: { grid: { display: false }, ticks: { color: '#9CA3AF', font: { size: 11 } } },
-            y: { display: false },
-        },
-    };
-
-    const colorMap = {
-        STOCK: '#374151', MUTUAL_FUND: '#4B5563', ETF: '#9CA3AF',
-        BOND: '#6B7280', GOLD: '#6B7280',
-    };
-
-    const iconColors = ['#0F172A', '#374151', '#4B5563', '#6B7280', '#1E293B', '#9CA3AF'];
-
-    if (loading) {
+    if (!data) {
         return (
             <>
                 <Header title="Dashboard" />
-                <div className="page-content"><div className="loading-spinner"><div className="spinner"></div></div></div>
+                <div className="page-content">
+                    {loading
+                        ? <div className="loading-spinner"><div className="spinner"></div></div>
+                        : <div className="notice" role="alert">{error}<button className="btn btn-secondary" onClick={refresh}>Try again</button></div>}
+                </div>
             </>
         );
     }
+
+    const { summary, transactions, analytics } = data;
+    const totalGain = summary.totalUnrealizedGain || 0;
+    const gainColor = totalGain >= 0 ? '#059669' : '#DC2626';
+    const holdings = [...(summary.holdings || [])].sort((a, b) => b.currentValue - a.currentValue).slice(0, 5);
 
     return (
         <>
@@ -117,124 +64,81 @@ export default function Dashboard() {
                 subtitle="Here's what's happening with your portfolio today."
                 actions={
                     <>
-                        <button className="btn btn-secondary" onClick={loadData}><RefreshCw size={14} /> Refresh</button>
+                        <button className="btn btn-secondary" onClick={refresh} disabled={loading}>
+                            <RefreshCw size={14} className={loading ? 'spin' : ''} /> Refresh
+                        </button>
                         {/* Portfolio opens its Add Holding modal when handed a prefill */}
-                        <button
-                            className="btn btn-primary"
-                            onClick={() => navigate('/portfolio', { state: { prefill: {} } })}
-                        >
+                        <button className="btn btn-primary" onClick={() => navigate('/portfolio', { state: { prefill: {} } })}>
                             <Plus size={14} /> Add Holding
                         </button>
                     </>
                 }
             />
             <div className="page-content">
-                {/* KPI Cards */}
+                {error && <div className="notice" role="alert">{error}</div>}
                 <div className="stats-grid">
                     <div className="stat-card">
                         <div className="stat-header">
                             <span className="stat-label">Total Invested</span>
-                            <div className="stat-icon" style={{ background: 'rgba(156, 163, 175,0.12)', color: '#9CA3AF' }}>
-                                <Wallet size={18} />
-                            </div>
+                            <div className="stat-icon" style={{ background: 'rgba(156, 163, 175, 0.12)', color: '#9CA3AF' }}><Wallet size={18} /></div>
                         </div>
-                        <div className="stat-value">{formatCurrency(totalInvested)}</div>
-                        <div className="stat-sub">Since inception</div>
+                        <div className="stat-value">{inr(summary.totalInvested)}</div>
+                        <div className="stat-sub">In {summary.totalHoldings || 0} current holdings</div>
                     </div>
-
                     <div className="stat-card">
                         <div className="stat-header">
                             <span className="stat-label">Current Value</span>
-                            <div className="stat-icon" style={{ background: 'rgba(15, 23, 42,0.12)', color: '#0F172A' }}>
-                                <TrendingUp size={18} />
-                            </div>
+                            <div className="stat-icon" style={{ background: 'rgba(15, 23, 42, 0.12)', color: '#0F172A' }}><TrendingUp size={18} /></div>
                         </div>
-                        <div className="stat-value">{formatCurrency(currentValue)}</div>
-                        <div className="stat-sub">
-                            <span className="stat-badge positive">↗ +1.2% Today</span>
-                        </div>
+                        <div className="stat-value">{inr(summary.totalCurrentValue)}</div>
+                        <div className="stat-sub">At the latest prices</div>
                     </div>
-
                     <div className="stat-card">
                         <div className="stat-header">
-                            <span className="stat-label">Total Gain</span>
-                            <div className="stat-icon" style={{ background: totalGain >= 0 ? 'rgba(5, 150, 105,0.12)' : 'rgba(220, 38, 38,0.12)', color: totalGain >= 0 ? '#059669' : '#DC2626' }}>
-                                <ArrowUpRight size={18} />
-                            </div>
+                            <span className="stat-label">Unrealised Gain</span>
+                            <div className="stat-icon" style={{ background: totalGain >= 0 ? 'rgba(5, 150, 105, 0.12)' : 'rgba(220, 38, 38, 0.12)', color: gainColor }}><ArrowUpRight size={18} /></div>
                         </div>
-                        <div className="stat-value" style={{ color: totalGain >= 0 ? '#059669' : '#DC2626' }}>
-                            {totalGain >= 0 ? '+' : ''}{formatCurrency(totalGain)}
-                        </div>
-                        <div className="stat-sub">Absolute Returns: {formatPercent(gainPercent)}</div>
+                        <div className="stat-value" style={{ color: gainColor }}>{inrSigned(totalGain)}</div>
+                        <div className="stat-sub">{percentSigned(summary.totalUnrealizedGainPercent)} on current holdings</div>
                     </div>
-
                     <div className="stat-card">
                         <div className="stat-header">
-                            <span className="stat-label">XIRR Rate</span>
-                            <div className="stat-icon" style={{ background: 'rgba(107, 114, 128,0.12)', color: '#6B7280' }}> {/* Gold */}
-                                <Percent size={18} />
-                            </div>
+                            <span className="stat-label">XIRR</span>
+                            <div className="stat-icon" style={{ background: 'rgba(107, 114, 128, 0.12)', color: '#6B7280' }}><Percent size={18} /></div>
                         </div>
-                        <div className="stat-value">{formatPercent(xirr)}</div>
-                        <div className="stat-sub">Annualized Performance</div>
+                        <div className="stat-value">{percent(analytics.xirr)}</div>
+                        <div className="stat-sub">Annualised return</div>
                     </div>
                 </div>
 
-                {/* Performance Chart */}
-                <div className="card" style={{ marginBottom: 24 }}>
-                    <div className="card-header">
-                        <h3>Performance Overview</h3>
-                        <div className="tab-group">
-                            <button className="tab-btn">1W</button>
-                            <button className="tab-btn active">1M</button>
-                            <button className="tab-btn">6M</button>
-                            <button className="tab-btn">1Y</button>
-                            <button className="tab-btn">ALL</button>
-                        </div>
-                    </div>
-                    <div style={{ height: 260 }}>
-                        <Line data={chartData} options={chartOptions} />
-                    </div>
-                </div>
+                <PerformanceChart key={version} />
 
-                {/* Holdings & Transactions */}
                 <div className="two-col">
                     <div className="card">
                         <div className="card-header">
                             <h3>Top Holdings</h3>
-                            <a href="/portfolio" className="btn-ghost">View All →</a>
+                            <Link to="/portfolio" className="btn btn-ghost">View All →</Link>
                         </div>
                         <div className="data-table-wrapper">
-                            <table className="data-table">
-                                <thead>
-                                    <tr>
-                                        <th>Asset</th>
-                                        <th>Invested</th>
-                                        <th>Current</th>
-                                        <th>Gain/Loss</th>
-                                    </tr>
-                                </thead>
+                            <table className="data-table stack">
+                                <thead><tr><th>Asset</th><th>Invested</th><th>Current</th><th>Gain/Loss</th></tr></thead>
                                 <tbody>
                                     {holdings.length === 0 ? (
-                                        <tr><td colSpan="4" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 32 }}>No holdings yet. Add your first investment!</td></tr>
-                                    ) : holdings.slice(0, 5).map((h, i) => (
+                                        <tr><td colSpan="4" className="empty-cell">No holdings yet. Add your first investment!</td></tr>
+                                    ) : holdings.map((h, i) => (
                                         <tr key={h.id}>
                                             <td>
                                                 <div className="asset-cell">
-                                                    <div className="asset-icon" style={{ background: iconColors[i % iconColors.length] }}>
-                                                        {h.assetSymbol?.[0] || '?'}
-                                                    </div>
+                                                    <div className="asset-icon" style={{ background: ICON_COLORS[i % ICON_COLORS.length] }}>{h.assetSymbol?.[0] || '?'}</div>
                                                     <div className="asset-info">
                                                         <div className="asset-name">{h.assetName}</div>
-                                                        <div className="asset-sub">{h.assetSymbol} • {h.assetType}</div>
+                                                        <div className="asset-sub">{h.assetSymbol} • {h.assetType?.replace('_', ' ')}</div>
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td>{formatCurrency(h.totalInvested)}</td>
-                                            <td>{formatCurrency(h.currentValue)}</td>
-                                            <td className={h.unrealizedGain >= 0 ? 'gain-positive' : 'gain-negative'}>
-                                                {h.unrealizedGain >= 0 ? '+' : ''}{formatCurrency(h.unrealizedGain)}
-                                            </td>
+                                            <td data-label="Invested">{inr(h.totalInvested)}</td>
+                                            <td data-label="Current">{inr(h.currentValue)}</td>
+                                            <td data-label="Gain/Loss" className={h.unrealizedGain >= 0 ? 'gain-positive' : 'gain-negative'}>{inrSigned(h.unrealizedGain)}</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -245,33 +149,20 @@ export default function Dashboard() {
                     <div className="card">
                         <div className="card-header">
                             <h3>Recent Transactions</h3>
-                            <a href="/transactions" className="btn-ghost">View All →</a>
+                            <Link to="/transactions" className="btn btn-ghost">View All →</Link>
                         </div>
                         <div className="data-table-wrapper">
-                            <table className="data-table">
-                                <thead>
-                                    <tr>
-                                        <th>Date</th>
-                                        <th>Asset</th>
-                                        <th>Type</th>
-                                        <th>Amount</th>
-                                    </tr>
-                                </thead>
+                            <table className="data-table stack">
+                                <thead><tr><th>Date</th><th>Asset</th><th>Type</th><th>Amount</th></tr></thead>
                                 <tbody>
                                     {transactions.length === 0 ? (
-                                        <tr><td colSpan="4" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 32 }}>No transactions yet.</td></tr>
-                                    ) : transactions.slice(0, 5).map((tx) => (
+                                        <tr><td colSpan="4" className="empty-cell">No transactions yet.</td></tr>
+                                    ) : transactions.slice(0, 5).map(tx => (
                                         <tr key={tx.id}>
-                                            <td style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                                                {new Date(tx.transactionDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                                            </td>
-                                            <td className="font-mono">{tx.assetName || tx.assetSymbol}</td>
-                                            <td>
-                                                <span className={`badge badge-${tx.transactionType?.toLowerCase()}`} style={{ background: 'transparent', border: `1px solid var(--color-${tx.transactionType?.toLowerCase()})` }}>
-                                                    {tx.transactionType}
-                                                </span>
-                                            </td>
-                                            <td className="font-mono" style={{ fontWeight: 600 }}>{formatCurrency(tx.totalAmount)}</td>
+                                            <td data-label="Date">{shortDate(tx.transactionDate)}</td>
+                                            <td data-label="Asset">{tx.assetName || tx.assetSymbol}</td>
+                                            <td data-label="Type"><span className={`badge badge-${tx.transactionType?.toLowerCase()}`}>{tx.transactionType}</span></td>
+                                            <td data-label="Amount" style={{ fontWeight: 600 }}>{inr(tx.netAmount)}</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -280,16 +171,12 @@ export default function Dashboard() {
                     </div>
                 </div>
 
-                {/* Promo Banner */}
-                <div className="promo-banner" style={{
-                    background: 'radial-gradient(circle at right, rgba(107, 114, 128,0.1), var(--bg-card))',
-                    border: '1px solid rgba(107, 114, 128,0.2)'
-                }}>
+                <div className="promo-banner">
                     <div>
-                        <h3 style={{ color: '#fff' }}>Optimize your portfolio</h3>
-                        <p style={{ color: 'var(--text-secondary)' }}>Our AI-driven analysis suggests you could save ₹1,200 in fees.</p>
+                        <h3>Get a second opinion on your portfolio</h3>
+                        <p>AI reviews your holdings for concentration, risk and fundamentals.</p>
                     </div>
-                    <button className="btn" style={{ background: 'rgba(107, 114, 128,0.1)', color: '#6B7280', border: '1px solid rgba(107, 114, 128,0.3)' }}>Start Optimization</button>
+                    <Link to="/portfolio#ai-analysis" className="btn">Analyse my portfolio</Link>
                 </div>
             </div>
         </>

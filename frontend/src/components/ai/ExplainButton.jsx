@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { Sparkles, Loader2, Send } from 'lucide-react';
+import { Sparkles, Loader2 } from 'lucide-react';
 import { aiApi } from '../../services/api';
+import { useAi } from '../../hooks/useAi';
+import AiAnswer from './AiAnswer';
 
 const SUGGESTED_QUESTIONS = {
   SIP_STEPUP: [
@@ -65,145 +66,18 @@ const SUGGESTED_QUESTIONS = {
   ],
 };
 
-const styles = {
-  wrap: { marginTop: 16 },
-  mainBtn: {
-    display: 'inline-flex', alignItems: 'center', gap: 8,
-    background: '#0F172A',
-    color: '#fff', border: 'none', padding: '10px 18px',
-    borderRadius: 10, fontWeight: 600, cursor: 'pointer', fontSize: 14,
-  },
-  box: {
-    marginTop: 14, padding: 16,
-    background: 'rgba(75, 85, 99,0.06)',
-    border: '1px solid rgba(75, 85, 99,0.25)',
-    borderRadius: 12,
-  },
-  label: { fontSize: 12, fontWeight: 600, color: '#4B5563', marginBottom: 8, letterSpacing: 0.3 },
-  body: { fontSize: 13.5, color: 'var(--text-primary)', whiteSpace: 'pre-line', lineHeight: 1.6 },
-  pillRow: { display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 },
-  pill: {
-    fontSize: 11.5, background: 'var(--bg-card)', color: '#4B5563',
-    border: '1px solid rgba(75, 85, 99,0.35)', padding: '5px 10px',
-    borderRadius: 999, cursor: 'pointer',
-  },
-  inputRow: { display: 'flex', gap: 8, marginTop: 10 },
-  input: {
-    flex: 1, background: 'var(--bg-card)', border: '1px solid var(--border-strong)',
-    color: 'var(--text-primary)', borderRadius: 8, padding: '8px 12px', fontSize: 13,
-  },
-  sendBtn: {
-    background: '#0F172A', color: '#fff', border: 'none', padding: '8px 14px',
-    borderRadius: 8, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13,
-  },
-  followBox: {
-    marginTop: 12, padding: 14,
-    background: 'rgba(156, 163, 175,0.06)',
-    border: '1px solid rgba(156, 163, 175,0.25)',
-    borderRadius: 10,
-  },
-  followLabel: { fontSize: 11, fontWeight: 700, color: '#4B5563', marginBottom: 6 },
-  quota: { fontSize: 11, color: 'var(--text-muted)', marginTop: 8 },
-  err: { color: '#DC2626', fontSize: 13, marginTop: 10 },
-};
-
-export default function ExplainButton({ type, inputs, result, disabled }) {
-  const [loading, setLoading] = useState(false);
-  const [explanation, setExplanation] = useState('');
-  const [remaining, setRemaining] = useState(null);
-  const [error, setError] = useState('');
-  const [followUp, setFollowUp] = useState('');
-  const [followAnswer, setFollowAnswer] = useState('');
-  const [followLoading, setFollowLoading] = useState(false);
-
-  const suggestions = SUGGESTED_QUESTIONS[type] || [];
-
-  const errMsg = (e) => {
-    if (e?.response?.status === 429) {
-      const d = e.response.data || {};
-      return `You've hit the AI limit (${d.limit || 10}/hour). Try again in ~${Math.ceil((d.retryAfterSeconds || 60) / 60)} min.`;
-    }
-    return 'AI is unavailable right now. Please try again.';
-  };
-
-  const explain = async () => {
-    if (!result) return;
-    setLoading(true); setError(''); setExplanation(''); setFollowAnswer('');
-    try {
-      const res = await aiApi.explainCalculator(type, inputs, result);
-      const data = res.data.data;
-      setExplanation(data.explanation);
-      setRemaining(data.remainingRequests);
-    } catch (e) {
-      setError(errMsg(e));
-    }
-    setLoading(false);
-  };
-
-  const askFollowUp = async (question) => {
-    const q = (question || '').trim();
-    if (!q) return;
-    setFollowLoading(true); setError(''); setFollowAnswer('');
-    try {
-      const res = await aiApi.followup('CALCULATOR', explanation, q);
-      const data = res.data.data;
-      setFollowAnswer(data.explanation);
-      setRemaining(data.remainingRequests);
-    } catch (e) {
-      setError(errMsg(e));
-    }
-    setFollowLoading(false);
-  };
+/** Render with a key that changes with the result, so an old explanation never sits under new numbers. */
+export default function ExplainButton({ type, inputs, result }) {
+  const ai = useAi('CALCULATOR');
 
   return (
-    <div style={styles.wrap}>
-      <button style={styles.mainBtn} onClick={explain} disabled={loading || disabled}>
-        {loading ? <Loader2 size={16} className="spin" /> : <Sparkles size={16} />}
-        {loading ? 'Analysing with AI...' : 'Explain this result with AI'}
+    <div>
+      <button type="button" className="btn btn-primary" disabled={ai.loading}
+        onClick={() => ai.run(() => aiApi.explainCalculator(type, inputs, result))}>
+        {ai.loading ? <Loader2 size={16} className="spin" /> : <Sparkles size={16} />}
+        {ai.loading ? 'Analysing, can take 30 seconds…' : 'Explain this result with AI'}
       </button>
-
-      {error && <div style={styles.err}>{error}</div>}
-
-      {explanation && (
-        <div style={styles.box}>
-          <div style={styles.label}>MoneyMatters AI</div>
-          <div style={styles.body}>{explanation}</div>
-          {remaining != null && (
-            <div style={styles.quota}>{remaining} AI requests left this hour</div>
-          )}
-
-          {suggestions.length > 0 && (
-            <>
-              <div style={{ ...styles.label, marginTop: 14 }}>Ask a follow-up</div>
-              <div style={styles.pillRow}>
-                {suggestions.map((q) => (
-                  <button key={q} style={styles.pill}
-                    onClick={() => { setFollowUp(q); askFollowUp(q); }}>
-                    {q}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-
-          <div style={styles.inputRow}>
-            <input style={styles.input} type="text" value={followUp}
-              onChange={(e) => setFollowUp(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && askFollowUp(followUp)}
-              placeholder="Ask your own question..." />
-            <button style={styles.sendBtn} onClick={() => askFollowUp(followUp)} disabled={followLoading}>
-              {followLoading ? <Loader2 size={14} className="spin" /> : <Send size={14} />} Ask
-            </button>
-          </div>
-
-          {followAnswer && (
-            <div style={styles.followBox}>
-              <div style={styles.followLabel}>AI ANSWER</div>
-              <div style={styles.body}>{followAnswer}</div>
-            </div>
-          )}
-        </div>
-      )}
+      <AiAnswer ai={ai} suggestions={SUGGESTED_QUESTIONS[type] || []} />
     </div>
   );
 }

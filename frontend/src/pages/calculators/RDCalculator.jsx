@@ -1,101 +1,68 @@
 import { useState } from 'react';
-import { ArrowLeft, RotateCcw } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { Bar } from 'react-chartjs-2';
-import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Tooltip, Legend } from 'chart.js';
-import Header from '../../components/Header';
+import CalculatorPage, { CalculatorButtons, EmptyResult } from '../../components/calculators/CalculatorPage';
+import SliderField from '../../components/calculators/SliderField';
 import ExplainButton from '../../components/ai/ExplainButton';
+import { STACKED_MONEY_CHART } from '../../lib/charts';
+import { inr, percent } from '../../lib/format';
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
+const DEFAULTS = { monthlyDeposit: 5000, interestRate: 7, tenureYears: 5 };
 
-const fmt = (v) => '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+/** Deposits at the start of each month, interest compounded monthly. */
+const compute = ({ monthlyDeposit, interestRate, tenureYears }) => {
+    const growth = 1 + interestRate / 1200;
+    const yearly = [];
+    let balance = 0;
+    for (let month = 1; month <= tenureYears * 12; month++) {
+        balance = (balance + monthlyDeposit) * growth;
+        if (month % 12 === 0) yearly.push({ year: month / 12, value: Math.round(balance), deposited: monthlyDeposit * month });
+    }
+    const totalDeposited = monthlyDeposit * tenureYears * 12;
+    return { maturity: Math.round(balance), totalDeposited, interest: Math.round(balance - totalDeposited), yearly };
+};
 
 export default function RDCalculator() {
-    const [monthly, setMonthly] = useState(5000);
-    const [rate, setRate] = useState(7);
-    const [tenure, setTenure] = useState(5);
-    const [result, setResult] = useState(null);
-
-    const calculate = () => {
-        const n = tenure * 12;
-        const r = rate / (12 * 100);
-        let maturity = 0;
-        const yearlyData = [];
-        for (let m = 1; m <= n; m++) {
-            maturity += monthly * Math.pow(1 + r, n - m + 1);
-            if (m % 12 === 0) {
-                yearlyData.push({ year: m / 12, value: Math.round(maturity), deposited: monthly * m });
-            }
-        }
-        const totalDeposited = monthly * n;
-        const interest = Math.round(maturity - totalDeposited);
-        setResult({ maturity: Math.round(maturity), interest, totalDeposited, yearly: yearlyData });
-    };
-
-    const reset = () => { setMonthly(5000); setRate(7); setTenure(5); setResult(null); };
-
-    const chartData = result ? {
-        labels: result.yearly.map(y => `Year ${y.year}`),
-        datasets: [
-            { label: 'Deposited', data: result.yearly.map(y => y.deposited), backgroundColor: '#9CA3AF', borderRadius: 6 },
-            { label: 'Interest', data: result.yearly.map(y => y.value - y.deposited), backgroundColor: '#0F172A', borderRadius: 6 },
-        ],
-    } : null;
+    const [form, setForm] = useState(DEFAULTS);
+    const [run, setRun] = useState(null); // { id, inputs, result }
+    const set = (field) => (value) => setForm(f => ({ ...f, [field]: value }));
 
     return (
-        <>
-            <Header title="RD Calculator" subtitle="Recurring Deposit maturity calculator" actions={<Link to="/calculators" className="btn btn-secondary"><ArrowLeft size={14} /> Back</Link>} />
-            <div className="page-content">
-                <div className="calc-layout">
-                    <div className="card" style={{ padding: 28 }}>
-                        <h3 style={{ marginBottom: 20 }}>RD Details</h3>
-                        <div className="calc-field">
-                            <label>Monthly Deposit: {fmt(monthly)}</label>
-                            <input type="range" min="500" max="100000" step="500" value={monthly} onChange={e => setMonthly(+e.target.value)} className="slider" />
-                        </div>
-                        <div className="calc-field">
-                            <label>Interest Rate: {rate}% p.a.</label>
-                            <input type="range" min="1" max="12" step="0.1" value={rate} onChange={e => setRate(+e.target.value)} className="slider" />
-                        </div>
-                        <div className="calc-field">
-                            <label>Tenure: {tenure} years</label>
-                            <input type="range" min="1" max="15" step="1" value={tenure} onChange={e => setTenure(+e.target.value)} className="slider" />
-                        </div>
-                        <div style={{ display: 'flex', gap: 12, marginTop: 16 }}>
-                            <button className="btn btn-primary" onClick={calculate} style={{ flex: 1 }}>Calculate</button>
-                            <button className="btn btn-secondary" onClick={reset}><RotateCcw size={14} /> Reset</button>
+        <CalculatorPage title="RD Calculator" subtitle="Recurring Deposit maturity calculator" form={
+            <>
+                <h3 style={{ marginBottom: 20 }}>RD Details</h3>
+                <SliderField label="Monthly Deposit" value={form.monthlyDeposit} onChange={set('monthlyDeposit')} min={100} max={100000} step={100} prefix="₹" />
+                <SliderField label="Interest Rate" value={form.interestRate} onChange={set('interestRate')} min={1} max={12} step={0.05} suffix="%" />
+                <SliderField label="Tenure" value={form.tenureYears} onChange={v => set('tenureYears')(Math.round(v))} min={1} max={15} suffix=" years" />
+                <CalculatorButtons label="Calculate" onCalculate={() => setRun({ id: Date.now(), inputs: form, result: compute(form) })}
+                    onReset={() => { setForm(DEFAULTS); setRun(null); }} />
+                <p className="form-hint" style={{ marginTop: 12 }}>Uses monthly compounding. Many banks compound RDs quarterly, which pays slightly less.</p>
+            </>
+        }>
+            {!run ? <EmptyResult icon="🪙">Adjust the values and tap Calculate</EmptyResult> : (
+                <>
+                    <div className="calc-result-hero">
+                        <div className="hero-label">Maturity Amount</div>
+                        <div className="hero-value">{inr(run.result.maturity)}</div>
+                        <div className="hero-sub">{inr(run.inputs.monthlyDeposit)} a month for {run.inputs.tenureYears} years at {run.inputs.interestRate}%</div>
+                    </div>
+                    <div className="result-row">
+                        <div className="result-card"><div className="result-label">Total Deposited</div><div className="result-value">{inr(run.result.totalDeposited)}</div></div>
+                        <div className="result-card"><div className="result-label">Total Interest</div><div className="result-value">{inr(run.result.interest)}</div><div className="result-sub">{percent((run.result.interest / run.result.totalDeposited) * 100)} of deposits</div></div>
+                    </div>
+                    <div className="card">
+                        <div className="chart-box">
+                            <Bar options={STACKED_MONEY_CHART} data={{
+                                labels: run.result.yearly.map(y => `Y${y.year}`),
+                                datasets: [
+                                    { label: 'Deposited', data: run.result.yearly.map(y => y.deposited), backgroundColor: '#9CA3AF', borderRadius: 3 },
+                                    { label: 'Interest', data: run.result.yearly.map(y => y.value - y.deposited), backgroundColor: '#0F172A', borderRadius: 3 },
+                                ],
+                            }} />
                         </div>
                     </div>
-
-                    <div className="card" style={{ padding: 28 }}>
-                        {!result ? (
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 300, color: 'var(--text-muted)' }}>
-                                <p>Adjust values and click Calculate</p>
-                            </div>
-                        ) : (
-                            <>
-                                <h3 style={{ marginBottom: 16 }}>Results</h3>
-                                <div className="result-row">
-                                    <div className="result-card"><div className="result-label">Maturity Amount</div><div className="result-value" style={{ color: '#0F172A' }}>{fmt(result.maturity)}</div></div>
-                                    <div className="result-card"><div className="result-label">Total Interest</div><div className="result-value" style={{ color: '#9CA3AF' }}>{fmt(result.interest)}</div></div>
-                                </div>
-                                <div className="result-row" style={{ marginTop: 12 }}>
-                                    <div className="result-card"><div className="result-label">Total Deposited</div><div className="result-value">{fmt(result.totalDeposited)}</div></div>
-                                    <div className="result-card"><div className="result-label">Returns Rate</div><div className="result-value">{((result.interest / result.totalDeposited) * 100).toFixed(2)}%</div></div>
-                                </div>
-                                <div style={{ marginTop: 24, height: 260 }}>
-                                    <Bar data={chartData} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#4B5563' } } }, scales: { x: { stacked: true, ticks: { color: '#9CA3AF' }, grid: { display: false } }, y: { stacked: true, ticks: { color: '#9CA3AF' }, grid: { color: 'rgba(15, 23, 42, 0.06)' } } } }} />
-                                </div>
-                                <ExplainButton
-                                    type="RD"
-                                    inputs={{ monthlyDeposit: monthly, interestRate: rate, tenureYears: tenure }}
-                                    result={result}
-                                />
-                            </>
-                        )}
-                    </div>
-                </div>
-            </div>
-        </>
+                    <ExplainButton key={run.id} type="RD" inputs={run.inputs} result={run.result} />
+                </>
+            )}
+        </CalculatorPage>
     );
 }

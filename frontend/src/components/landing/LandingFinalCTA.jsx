@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { useAuthNav } from './useAuthNav';
 
@@ -16,7 +16,7 @@ export default function LandingFinalCTA() {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     className="font-display"
-                    style={{ fontSize: '56px', fontWeight: 700, lineHeight: 1.1, marginBottom: '24px', letterSpacing: '-1px' }}
+                    style={{ fontSize: 'clamp(32px, 8.5vw, 56px)', fontWeight: 700, lineHeight: 1.1, marginBottom: '24px', letterSpacing: '-1px' }}
                 >
                     Your Portfolio Isn't<br />
                     <span style={{ color: 'var(--land-accent-gold)' }}>Going to Track Itself.</span>
@@ -27,7 +27,7 @@ export default function LandingFinalCTA() {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ delay: 0.1 }}
-                    style={{ color: 'var(--land-text-secondary)', fontSize: '20px', maxWidth: '600px', margin: '0 auto 48px auto', lineHeight: 1.6 }}
+                    style={{ color: 'var(--land-text-secondary)', fontSize: 'clamp(16px, 4.5vw, 20px)', maxWidth: '600px', margin: '0 auto 48px auto', lineHeight: 1.6 }}
                 >
                     Track your holdings, measure real returns with XIRR, and plan every rupee with free calculators built for Indian investors.
                 </motion.p>
@@ -37,7 +37,8 @@ export default function LandingFinalCTA() {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ delay: 0.2 }}
-                    style={{ display: 'flex', gap: '16px', justifyContent: 'center', marginBottom: '40px' }}
+                    className="land-cta-row"
+                    style={{ justifyContent: 'center', marginBottom: '40px' }}
                 >
                     {!isSignedIn && (
                         <button
@@ -62,7 +63,7 @@ export default function LandingFinalCTA() {
                     whileInView={{ opacity: 1 }}
                     viewport={{ once: true }}
                     transition={{ delay: 0.4 }}
-                    style={{ display: 'flex', gap: '24px', justifyContent: 'center', color: 'var(--land-text-muted)', fontSize: '14px' }}
+                    style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px', justifyContent: 'center', color: 'var(--land-text-muted)', fontSize: '14px' }}
                 >
                     <span>✦ No credit card required</span>
                     <span>✦ Free forever</span>

@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 
 export default function LandingHowItWorks() {
     const steps = [
@@ -20,12 +20,12 @@ export default function LandingHowItWorks() {
     ];
 
     return (
-        <section style={{ padding: 'var(--section-pad-md)', background: 'var(--land-bg-secondary)' }}>
+        <section id="how-it-works" style={{ padding: 'var(--section-pad-md)', background: 'var(--land-bg-secondary)' }}>
             <div className="landing-container">
                 <div style={{ position: 'relative' }}>
 
                     {/* Connecting Dashed Line (Desktop hidden on mobile via CSS usually, but we'll absolute position it) */}
-                    <div style={{
+                    <div className="land-steps-line" style={{
                         position: 'absolute',
                         top: '32px',
                         left: '10%',
@@ -36,10 +36,7 @@ export default function LandingHowItWorks() {
                     }} />
 
                     {/* Desktop Steps Grid */}
-                    <div style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(3, 1fr)',
-                        gap: '40px',
+                    <div className="land-steps" style={{
                         position: 'relative',
                         zIndex: 1
                     }}>

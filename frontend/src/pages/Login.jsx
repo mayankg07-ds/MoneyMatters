@@ -29,11 +29,10 @@ export default function Login() {
     const clerkSignInSlot = (
         <>
             <Show when="signed-out">
-                <div style={{ display: 'flex', gap: '12px' }}>
+                <div className="land-nav-auth">
                     <SignInButton mode="modal" forceRedirectUrl="/dashboard" signUpForceRedirectUrl="/dashboard">
                         <button
                             className="land-btn land-btn-ghost"
-                            style={{ padding: '10px 22px', fontSize: '14px' }}
                         >
                             Sign In
                         </button>
@@ -41,7 +40,6 @@ export default function Login() {
                     <SignUpButton mode="modal" forceRedirectUrl="/dashboard" signInForceRedirectUrl="/dashboard">
                         <button
                             className="land-btn land-btn-primary"
-                            style={{ padding: '10px 22px', fontSize: '14px' }}
                         >
                             Sign Up
                         </button>
@@ -49,10 +47,9 @@ export default function Login() {
                 </div>
             </Show>
             <Show when="signed-in">
-                <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                <div className="land-nav-auth">
                     <button
                         className="land-btn land-btn-primary"
-                        style={{ padding: '10px 22px', fontSize: '14px' }}
                         onClick={() => navigate('/dashboard')}
                     >
                         Go to Dashboard
@@ -65,7 +62,7 @@ export default function Login() {
 
     return (
         <div className="landing-page-wrapper">
-            <LandingNavbar onSignInClick={null} clerkSignInSlot={clerkSignInSlot} />
+            <LandingNavbar clerkSignInSlot={clerkSignInSlot} />
 
             <main>
                 <LandingHero />

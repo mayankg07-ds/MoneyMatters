@@ -1,62 +1,19 @@
-// Quick API integration test
-import axios from 'axios';
+// Quick check that a running backend answers: node test-api.js [http://localhost:8082/api]
+import process from 'node:process';
+const API = process.argv[2] || 'http://localhost:8082/api';
+let failed = false;
 
-const API_BASE = 'http://localhost:8082/api/v1';
+const check = async (name, path, expected, body) => {
+    const res = await fetch(API + path, body && {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    }).catch((e) => ({ status: e.cause?.code || e.message }));
+    const ok = res.status === expected;
+    failed ||= !ok;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${res.status}`);
+};
 
-async function testAPIs() {
-    console.log('🧪 Testing MoneyMatters API Integration...\n');
-
-    // Test 1: Get Holdings for User 1
-    try {
-        console.log('📊 Test 1: GET /portfolio/holdings/user/1');
-        const holdings = await axios.get(`${API_BASE}/portfolio/holdings/user/1`);
-        console.log('✅ Success:', holdings.data);
-    } catch (error) {
-        console.log('❌ Error:', error.response?.status, error.response?.data || error.message);
-    }
-
-    // Test 2: Get Portfolio Summary
-    try {
-        console.log('\n📈 Test 2: GET /portfolio/holdings/user/1/summary');
-        const summary = await axios.get(`${API_BASE}/portfolio/holdings/user/1/summary`);
-        console.log('✅ Success:', summary.data);
-    } catch (error) {
-        console.log('❌ Error:', error.response?.status, error.response?.data || error.message);
-    }
-
-    // Test 3: Get Transactions
-    try {
-        console.log('\n💸 Test 3: GET /portfolio/transactions/user/1');
-        const transactions = await axios.get(`${API_BASE}/portfolio/transactions/user/1`);
-        console.log('✅ Success:', transactions.data);
-    } catch (error) {
-        console.log('❌ Error:', error.response?.status, error.response?.data || error.message);
-    }
-
-    // Test 4: Get Analytics
-    try {
-        console.log('\n📉 Test 4: GET /portfolio/analytics/user/1');
-        const analytics = await axios.get(`${API_BASE}/portfolio/analytics/user/1`);
-        console.log('✅ Success:', analytics.data);
-    } catch (error) {
-        console.log('❌ Error:', error.response?.status, error.response?.data || error.message);
-    }
-
-    // Test 5: SIP Calculator
-    try {
-        console.log('\n🧮 Test 5: POST /calculators/sip-stepup/calculate');
-        const sipResult = await axios.post(`${API_BASE}/calculators/sip-stepup/calculate`, {
-            monthlyInvestment: 10000,
-            annualStepUp: 10,
-            expectedReturn: 12,
-            timePeriod: 10
-        });
-        console.log('✅ Success:', sipResult.data);
-    } catch (error) {
-        console.log('❌ Error:', error.response?.status, error.response?.data || error.message);
-    }
-
-    console.log('\n✨ API Integration Test Complete!');
-}
-
-testAPIs();
+await check('health', '/actuator/health', 200);
+await check('SIP calculator', '/v1/calculators/sip-stepup/calculate', 200,
+    { monthlySIP: 10000, expectedAnnualReturnPercent: 12, years: 10, annualStepupPercent: 0 });
+await check('portfolio needs a sign-in', '/v1/portfolio/holdings/user', 401);
+process.exitCode = failed ? 1 : 0;

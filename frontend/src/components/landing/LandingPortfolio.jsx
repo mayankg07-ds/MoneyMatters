@@ -1,7 +1,8 @@
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { CheckCircle2 } from 'lucide-react';
+import { useAuthNav } from './useAuthNav';
 
-const TerminalMockup = () => (
+const TerminalMockup = ({ goTo }) => (
     <motion.div
         className="land-dark"
         initial={{ rotate: -1.5 }}
@@ -21,9 +22,8 @@ const TerminalMockup = () => (
     >
         <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(var(--land-ink-rgb), 0.06)', paddingBottom: '16px', marginBottom: '16px' }}>
             <span style={{ color: 'var(--land-text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ color: 'var(--land-accent-green)', fontSize: '16px' }}>◈</span> Portfolio Overview
+                <span style={{ color: 'var(--land-accent-green)', fontSize: '16px' }}>◈</span> Sample Portfolio
             </span>
-            <span>Feb 2026</span>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '24px' }}>
@@ -53,7 +53,7 @@ const TerminalMockup = () => (
                 { n: 'INFY', q: '×200', v: '₹3,68,400', r: '+42.1%' },
                 { n: 'NIFTY50 ETF', q: '×500', v: '₹1,24,500', r: '+9.8%' }
             ].map((h, i) => (
-                <div key={i} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1.5fr 1fr', gap: '8px', marginBottom: '12px' }}>
+                <div key={i} style={{ display: 'grid', gridTemplateColumns: '1.7fr 0.8fr 1.5fr 1.3fr', gap: '8px', marginBottom: '12px' }}>
                     <span style={{ color: 'var(--land-text-primary)' }}>{h.n}</span>
                     <span>{h.q}</span>
                     <span>{h.v}</span>
@@ -62,34 +62,35 @@ const TerminalMockup = () => (
             ))}
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid rgba(var(--land-ink-rgb), 0.06)', paddingTop: '16px' }}>
-            <button style={{ background: 'transparent', border: '1px solid rgba(var(--land-ink-rgb), 0.1)', color: 'var(--land-text-primary)', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer', fontFamily: 'inherit' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'space-between', borderTop: '1px solid rgba(var(--land-ink-rgb), 0.06)', paddingTop: '16px' }}>
+            <button type="button" onClick={() => goTo('/transactions')} style={{ minHeight: '40px', background: 'transparent', border: '1px solid rgba(var(--land-ink-rgb), 0.1)', color: 'var(--land-text-primary)', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer', fontFamily: 'inherit' }}>
                 [Add Transaction]
             </button>
-            <button style={{ background: 'rgba(var(--land-ink-rgb), 0.1)', border: '1px solid rgba(var(--land-ink-rgb), 0.3)', color: 'var(--land-accent-green)', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer', fontFamily: 'inherit' }}>
-                [Export Report →]
+            <button type="button" onClick={() => goTo('/analytics')} style={{ minHeight: '40px', background: 'rgba(var(--land-ink-rgb), 0.1)', border: '1px solid rgba(var(--land-ink-rgb), 0.3)', color: 'var(--land-accent-green)', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer', fontFamily: 'inherit' }}>
+                [View Analytics →]
             </button>
         </div>
     </motion.div>
 );
 
 export default function LandingPortfolio() {
+    const { goTo } = useAuthNav();
     const features = [
-        "Real-time portfolio valuation",
+        "Prices refreshed every 15 minutes in market hours",
         "XIRR & CAGR performance tracking",
         "FIFO-based capital gains calculator",
         "Transaction history with P&L breakdown",
         "Asset allocation analytics",
-        "Export-ready reports"
+        "CSV export of transactions"
     ];
 
     return (
         <section id="portfolio" style={{ padding: 'var(--section-pad-md)' }}>
-            <div className="landing-container" style={{ display: 'flex', alignItems: 'center', gap: '80px' }}>
+            <div className="landing-container land-split" style={{ gap: 'clamp(32px, 6vw, 80px)' }}>
 
                 {/* Left Copy */}
                 <motion.div
-                    style={{ width: '45%' }}
+                    style={{ flex: '45 1 0', minWidth: 0 }}
                     initial={{ opacity: 0, x: -40 }}
                     whileInView={{ opacity: 1, x: 0 }}
                     viewport={{ once: true }}
@@ -98,12 +99,12 @@ export default function LandingPortfolio() {
                     <div style={{ fontSize: '13px', color: 'var(--land-text-secondary)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '16px', fontWeight: 600 }}>
                         — Beyond Calculators —
                     </div>
-                    <h2 className="font-display" style={{ fontSize: '48px', fontWeight: 700, lineHeight: 1.1, marginBottom: '24px' }}>
+                    <h2 className="font-display" style={{ fontSize: 'clamp(32px, 8vw, 48px)', fontWeight: 700, lineHeight: 1.1, marginBottom: '24px' }}>
                         Track Every Rupee.<br />
                         Own Every Decision.
                     </h2>
                     <p style={{ color: 'var(--land-text-secondary)', fontSize: '18px', lineHeight: 1.7, marginBottom: '40px' }}>
-                        MoneyMatters isn't just a calculator — it's your complete financial intelligence platform. Track live holdings, record transactions, calculate XIRR returns, and analyse capital gains with FIFO precision. Everything your CA does. Now in your hands.
+                        MoneyMatters isn't just a calculator — it's your complete financial intelligence platform. Track live holdings, record transactions, calculate XIRR returns, and analyse capital gains with FIFO precision. The numbers your CA asks for, ready when you need them.
                     </p>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -118,13 +119,14 @@ export default function LandingPortfolio() {
 
                 {/* Right Terminal Mockup */}
                 <motion.div
-                    style={{ width: '55%', perspective: '1000px' }}
+                    className="land-mockup"
+                    style={{ flex: '55 1 0', minWidth: 0, perspective: '1000px' }}
                     initial={{ opacity: 0, scale: 0.95 }}
                     whileInView={{ opacity: 1, scale: 1 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.7, delay: 0.2 }}
                 >
-                    <TerminalMockup />
+                    <TerminalMockup goTo={goTo} />
                 </motion.div>
 
             </div>

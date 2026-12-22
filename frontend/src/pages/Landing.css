@@ -154,5 +154,176 @@
     background-clip: text;
 }
 
-/* Section Specific Overrides */
-/* Extracted to be modular per component via inline or dedicated CSS files if needed, but keeping global classes here */
+/* ===== Layout ===== */
+html {
+    scroll-padding-top: 80px; /* anchors stop below the fixed navbar */
+}
+
+.land-nav {
+    padding: 0 40px;
+}
+
+.land-nav-auth {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.land-nav-auth .land-btn {
+    height: 44px;
+    padding: 0 22px;
+    font-size: 14px;
+}
+
+.land-hero {
+    padding: 160px 0 120px;
+}
+
+.land-split {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+}
+
+.land-hero-card {
+    bottom: 40px;
+    left: -40px;
+}
+
+.land-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.land-steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 40px;
+}
+
+.land-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+}
+
+.land-footer {
+    padding: 80px 0 40px;
+    border-top: 1px solid var(--land-border-subtle);
+    color: var(--land-text-secondary);
+    font-size: 14px;
+}
+
+.land-footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 40px;
+    margin-bottom: 60px;
+}
+
+.land-footer .font-display,
+.land-footer-title {
+    color: var(--land-text-primary);
+}
+
+.land-footer-title {
+    margin-bottom: 12px;
+    font-weight: 600;
+}
+
+.land-footer nav a {
+    display: block;
+    padding: 6px 0;
+    color: var(--land-text-secondary);
+}
+
+.land-footer nav a:hover {
+    color: var(--land-text-primary);
+}
+
+.land-footer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding-top: 32px;
+    border-top: 1px solid var(--land-border-subtle);
+    font-size: 13px;
+}
+
+@media (max-width: 900px) {
+    :root {
+        --section-pad-lg: 72px 0;
+        --section-pad-md: 56px 0;
+        --land-container-pad: 0 20px;
+    }
+
+    .nav-links-container {
+        display: none !important;
+    }
+
+    .land-nav {
+        padding: 0 16px;
+    }
+
+    .land-hero {
+        padding: 110px 0 64px;
+    }
+
+    .land-split {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .land-split > * {
+        flex: none !important;
+    }
+
+    .land-hero-card {
+        bottom: 16px;
+        left: 16px;
+    }
+
+    .land-steps {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .land-steps-line {
+        display: none;
+    }
+
+    .land-stats,
+    .land-footer-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .land-footer nav a {
+        padding: 11px 0;
+    }
+}
+
+@media (max-width: 480px) {
+    .land-cta-row .land-btn {
+        width: 100%;
+    }
+
+    .land-nav-auth {
+        gap: 8px;
+    }
+
+    .land-nav-auth .land-btn {
+        padding: 0 14px;
+    }
+
+    .land-nav-name {
+        font-size: 17px !important;
+    }
+}
+
+@media (max-width: 360px) {
+    .land-nav-name {
+        display: none;
+    }
+}

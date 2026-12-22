@@ -4,6 +4,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Search, X, CornerDownLeft, Loader2 } from 'lucide-react';
 import { marketApi } from '../../services/api';
 import { POPULAR_STOCKS, stockPath, toTradingViewSymbol } from './marketConfig';
+import './Markets.css';
 
 const MIN_REMOTE_CHARS = 2;
 const DEBOUNCE_MS = 300;
@@ -112,7 +113,7 @@ export default function StockSearch() {
     return (
         <Dialog.Root open={open} onOpenChange={changeOpen}>
             <Dialog.Trigger asChild>
-                <button className="mkt-search-trigger" type="button">
+                <button className="mkt-search-trigger" type="button" aria-label="Search stocks">
                     <Search size={15} />
                     <span>Search stocks</span>
                     <kbd>Ctrl K</kbd>
@@ -129,7 +130,8 @@ export default function StockSearch() {
                             value={query}
                             onChange={(e) => { setQuery(e.target.value); setActive(0); }}
                             onKeyDown={onKeyDown}
-                            placeholder="Search any Indian or US stock — e.g. Reliance, IRCTC, TCS.NS, Apple"
+                            placeholder="Reliance, TCS.NS, Apple…"
+                            aria-label="Search any Indian or US stock"
                         />
                         <Dialog.Close className="mkt-search-close" aria-label="Close"><X size={18} /></Dialog.Close>
                     </div>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { RefreshCw, Star, X } from 'lucide-react';
 import { watchlistApi } from '../../services/api';
-import { useToast } from '../Toast';
+import { useToast } from '../../hooks/useToast';
 import { stockPath } from './marketConfig';
 
 const money = (value, currency) => value == null

@@ -1,97 +1,176 @@
-import { useState, useEffect } from 'react';
-import { TrendingUp, BarChart3, Building2, Clock, Download } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { TrendingUp, BarChart3, IndianRupee, Clock, Download } from 'lucide-react';
 import { Doughnut } from 'react-chartjs-2';
-import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
+import '../lib/charts';
 import Header from '../components/Header';
 import { analyticsApi } from '../services/api';
+import { useToast } from '../hooks/useToast';
+import { apiErrorMessage } from '../lib/errors';
+import { downloadCsv } from '../lib/csv';
+import { inr, inrSigned, isoDate, isoDateBefore, percent, percentSigned } from '../lib/format';
 
-ChartJS.register(ArcElement, Tooltip, Legend);
+const YEARS = { '1Y': 1, '3Y': 3, '5Y': 5, ALL: null };
+const COLORS = ['#0F172A', '#4B5563', '#9CA3AF', '#374151', '#6B7280', '#D1D5DB'];
+const typeName = (t) => t?.replace('_', ' ');
 
-const fmt = (v) => {
-    if (v == null) return '₹0';
-    const n = Number(v);
-    if (Math.abs(n) >= 100000) return '₹' + (n / 100000).toFixed(1) + 'L';
-    return '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 0 });
-};
+const fetchRange = (range) => (YEARS[range]
+    ? analyticsApi.getByDateRange(isoDateBefore({ years: YEARS[range] }), isoDate())
+    : analyticsApi.getByUser());
 
 export default function Analytics() {
-    const [data, setData] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const toast = useToast();
     const [range, setRange] = useState('ALL');
+    const [attempt, setAttempt] = useState(0);
+    const [state, setState] = useState({ key: null, data: null, error: '' });
+    const key = `${range}#${attempt}`;
+
     useEffect(() => {
-        (async () => {
-            try { const r = await analyticsApi.getByUser(); setData(r.data.data); } catch (e) { console.error(e); }
-            setLoading(false);
-        })();
-    }, []);
+        let cancelled = false;
+        fetchRange(range)
+            .then(res => { if (!cancelled) setState({ key, data: res.data.data, error: '' }); })
+            .catch(err => {
+                console.error(err);
+                if (!cancelled) setState({ key, data: null, error: apiErrorMessage(err, 'Could not load your analytics.') });
+            });
+        return () => { cancelled = true; };
+    }, [range, key]);
 
-    const xirr = data?.xirr || 0, cagr = data?.cagr || 0;
-    const absRet = data?.absoluteReturn || data?.totalGain || 0;
-    const days = data?.investmentDurationDays || 0;
+    const { data, error } = state;
+    const loading = state.key !== key;
+    const allTime = range === 'ALL';
     const assets = data?.assetWiseAnalytics || [];
-    const gainers = data?.topGainers || [];
-    const losers = data?.topLosers || [];
-    const performers = [...gainers.map(g => ({ ...g, t: 'g' })), ...losers.map(l => ({ ...l, t: 'l' }))];
-    const dc = ['#0F172A', '#4B5563', '#9CA3AF', '#374151', '#6B7280', '#D1D5DB'];
+    const performers = [...(data?.topGainers || []), ...(data?.topLosers || [])];
 
-    if (loading) return (<><Header title="Financial Analytics" /><div className="page-content"><div className="loading-spinner"><div className="spinner"></div></div></div></>);
+    const exportCsv = () => {
+        if (!assets.length) { toast.info('There is nothing to export yet'); return; }
+        downloadCsv(`asset_performance_${range}`, ['Type', 'Invested', 'Current value', 'Gain', 'Gain %'],
+            assets.map(a => [typeName(a.assetType), a.invested, a.currentValue, a.gain, a.gainPercent]));
+    };
+
+    const header = (
+        <Header title="Financial Analytics" subtitle="Portfolio performance and asset breakdown"
+            actions={
+                <div className="tab-group" role="group" aria-label="Period">
+                    {Object.keys(YEARS).map(r => (
+                        <button type="button" key={r} className={`tab-btn ${range === r ? 'active' : ''}`}
+                            aria-pressed={range === r} onClick={() => setRange(r)}>{r}</button>
+                    ))}
+                </div>
+            } />
+    );
+
+    if (!data) {
+        return (
+            <>
+                {header}
+                <div className="page-content">
+                    {loading
+                        ? <div className="loading-spinner"><div className="spinner"></div></div>
+                        : <div className="notice" role="alert">{error}<button className="btn btn-secondary" onClick={() => setAttempt(a => a + 1)}>Try again</button></div>}
+                </div>
+            </>
+        );
+    }
+
+    const stats = [
+        { label: 'XIRR', value: percent(data.xirr), sub: 'Annualised, by cash-flow dates', icon: TrendingUp },
+        { label: 'CAGR', value: percent(data.cagr), sub: data.investmentDurationDays < 365 ? 'Plain return: under 1 year' : 'Compounded growth', icon: BarChart3 },
+        { label: 'Total Gain', value: inrSigned(data.totalGain), sub: `${percentSigned(data.totalGainPercent)} · ${inrSigned(data.realizedGain)} realised`, icon: IndianRupee },
+        { label: allTime ? 'Days Invested' : 'Days in Period', value: (data.investmentDurationDays || 0).toLocaleString('en-IN'), sub: `${inr(data.totalDividendReceived)} dividends received`, icon: Clock },
+    ];
 
     return (
         <>
-            <Header title="Financial Analytics" subtitle="Portfolio performance and asset breakdown"
-                actions={<div className="tab-group">{['1Y', '3Y', '5Y', 'ALL'].map(r => <button key={r} className={`tab-btn ${range === r ? 'active' : ''}`} onClick={() => setRange(r)}>{r}</button>)}</div>} />
-            <div className="page-content">
+            {header}
+            <div className="page-content" style={{ opacity: loading ? 0.5 : 1 }} aria-busy={loading}>
                 <div className="stats-grid">
-                    {[
-                        { label: 'XIRR', val: Number(xirr).toFixed(2) + '%', sub: 'Internal Rate of Return', ic: TrendingUp, bg: 'rgba(15, 23, 42,0.12)', c: '#0F172A' },
-                        { label: 'CAGR', val: Number(cagr).toFixed(2) + '%', sub: 'Compounded Growth', ic: BarChart3, bg: 'rgba(156, 163, 175,0.12)', c: '#9CA3AF' },
-                        { label: 'Abs. Return', val: fmt(absRet), sub: 'Total Absolute Return', ic: Building2, bg: 'rgba(75, 85, 99,0.12)', c: '#4B5563' },
-                        { label: 'Days Invested', val: days.toLocaleString(), sub: 'Since Inception', ic: Clock, bg: 'rgba(107, 114, 128,0.12)', c: '#6B7280' },
-                    ].map((s, i) => (
-                        <div className="stat-card" key={i}>
-                            <div className="stat-header"><span className="stat-label">{s.label}</span><div className="stat-icon" style={{ background: s.bg, color: s.c }}><s.ic size={18} /></div></div>
-                            <div className="stat-value">{s.val}</div><div className="stat-sub">{s.sub}</div>
+                    {stats.map(s => (
+                        <div className="stat-card" key={s.label}>
+                            <div className="stat-header">
+                                <span className="stat-label">{s.label}</span>
+                                <div className="stat-icon" style={{ background: 'rgba(15, 23, 42, 0.08)', color: '#0F172A' }}><s.icon size={18} /></div>
+                            </div>
+                            <div className="stat-value">{s.value}</div>
+                            <div className="stat-sub">{s.sub}</div>
                         </div>
                     ))}
                 </div>
 
-                <div className="two-col" style={{ marginBottom: 24 }}>
+                <div className="two-col">
                     <div className="card">
                         <div className="card-header"><h3>Asset Allocation</h3></div>
-                        <div style={{ height: 260, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-                            {assets.length > 0 ? (<><Doughnut data={{ labels: assets.map(a => a.assetType?.replace('_', ' ')), datasets: [{ data: assets.map(a => Number(a.allocation || 0)), backgroundColor: dc.slice(0, assets.length), borderWidth: 0, cutout: '72%' }] }} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }} />
-                                <div style={{ position: 'absolute', textAlign: 'center' }}><div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>PORTFOLIO</div><div style={{ fontSize: '1.75rem', fontWeight: 700, fontFamily: 'Outfit' }}>100%</div></div></>
-                            ) : <p style={{ color: 'var(--text-muted)' }}>No data</p>}
+                        <div className="chart-box">
+                            {assets.length > 0 ? (
+                                <Doughnut
+                                    data={{
+                                        labels: assets.map(a => typeName(a.assetType)),
+                                        datasets: [{ data: assets.map(a => Number(a.allocation || 0)), backgroundColor: COLORS, borderWidth: 0, cutout: '72%' }],
+                                    }}
+                                    options={{
+                                        responsive: true, maintainAspectRatio: false,
+                                        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.label}: ${percent(c.parsed, 1)}` } } },
+                                    }} />
+                            ) : <div className="empty-result" style={{ height: '100%', minHeight: 0 }}><p>No data</p></div>}
                         </div>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 16 }}>
-                            {assets.map((a, i) => <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8 }}><div style={{ width: 10, height: 10, borderRadius: '50%', background: dc[i] }}></div><span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{a.assetType?.replace('_', ' ')}</span><span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{Number(a.allocation || 0).toFixed(0)}%</span></div>)}
+                            {assets.map((a, i) => (
+                                <div key={a.assetType} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.82rem' }}>
+                                    <span style={{ width: 10, height: 10, borderRadius: '50%', background: COLORS[i % COLORS.length] }}></span>
+                                    <span style={{ color: 'var(--text-secondary)' }}>{typeName(a.assetType)}</span>
+                                    <strong>{percent(a.allocation, 1)}</strong>
+                                </div>
+                            ))}
                         </div>
                     </div>
 
                     <div className="card">
-                        <div className="card-header"><h3>Top Performers</h3></div>
+                        <div className="card-header"><h3>Best and Worst Performers</h3></div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, marginTop: 8 }}>
-                            {performers.length === 0 ? <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: 40 }}>No data</p> :
-                                performers.slice(0, 5).map((p, i) => {
-                                    const pct = Math.abs(Number(p.gainPercent || 0));
-                                    return (<div key={i}><div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                                        <span style={{ fontWeight: 500, fontSize: '0.9rem' }}>{p.assetName || p.assetSymbol}</span>
-                                        <span style={{ fontWeight: 600, color: p.t === 'g' ? '#059669' : '#DC2626', fontSize: '0.85rem' }}>{p.t === 'g' ? '+' : '-'}{pct.toFixed(1)}%</span>
-                                    </div><div className="progress-bar"><div className="progress-fill" style={{ width: `${Math.min(pct * 2, 100)}%`, background: p.t === 'g' ? '#059669' : '#DC2626' }}></div></div></div>);
-                                })
-                            }
+                            {performers.length === 0 && <p className="empty-cell">No data</p>}
+                            {performers.map(p => {
+                                const pct = Number(p.gainPercent || 0);
+                                const color = pct >= 0 ? '#059669' : '#DC2626';
+                                return (
+                                    <div key={p.assetSymbol}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                                            <span style={{ fontWeight: 500, fontSize: '0.9rem' }}>{p.assetName || p.assetSymbol}</span>
+                                            <span style={{ fontWeight: 600, color, fontSize: '0.85rem' }}>{percentSigned(pct, 1)}</span>
+                                        </div>
+                                        <div className="progress-bar"><div className="progress-fill" style={{ width: `${Math.min(Math.abs(pct), 100)}%`, background: color }}></div></div>
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
                 </div>
 
                 <div className="card">
-                    <div className="card-header"><h3>Asset-wise Performance</h3><button className="btn btn-ghost"><Download size={14} /> CSV</button></div>
-                    <div className="data-table-wrapper">
-                        <table className="data-table"><thead><tr><th>Type</th><th>Invested</th><th>Current</th><th>Gain</th><th>%</th></tr></thead>
-                            <tbody>{assets.length === 0 ? <tr><td colSpan="5" style={{ textAlign: 'center', padding: 32, color: 'var(--text-muted)' }}>No data</td></tr> :
-                                assets.map((a, i) => <tr key={i}><td><div className="asset-cell"><div className="asset-icon" style={{ background: dc[i] }}><TrendingUp size={14} /></div><span style={{ fontWeight: 500 }}>{a.assetType?.replace('_', ' ')}</span></div></td><td>{fmt(a.invested)}</td><td>{fmt(a.currentValue)}</td><td className={Number(a.gain) >= 0 ? 'gain-positive' : 'gain-negative'}>{Number(a.gain) >= 0 ? '+' : ''}{fmt(a.gain)}</td><td><span className={`stat-badge ${Number(a.gainPercent) >= 0 ? 'positive' : 'negative'}`}>{Number(a.gainPercent || 0).toFixed(1)}%</span></td></tr>)
-                            }</tbody></table>
+                    <div className="card-header">
+                        <h3>Asset-wise Performance</h3>
+                        <button type="button" className="btn btn-ghost" onClick={exportCsv}><Download size={14} /> CSV</button>
                     </div>
+                    <div className="data-table-wrapper">
+                        <table className="data-table stack">
+                            <thead><tr><th>Type</th><th>Invested</th><th>Current</th><th>Gain</th><th>%</th></tr></thead>
+                            <tbody>
+                                {assets.length === 0 ? <tr><td colSpan="5" className="empty-cell">No data</td></tr> : assets.map((a, i) => (
+                                    <tr key={a.assetType}>
+                                        <td>
+                                            <div className="asset-cell">
+                                                <div className="asset-icon" style={{ background: COLORS[i % COLORS.length] }}><TrendingUp size={14} /></div>
+                                                <span style={{ fontWeight: 500 }}>{typeName(a.assetType)}</span>
+                                            </div>
+                                        </td>
+                                        <td data-label="Invested">{inr(a.invested)}</td>
+                                        <td data-label="Current">{inr(a.currentValue)}</td>
+                                        <td data-label="Gain" className={Number(a.gain) >= 0 ? 'gain-positive' : 'gain-negative'}>{inrSigned(a.gain)}</td>
+                                        <td data-label="Return"><span className={`stat-badge ${Number(a.gainPercent) >= 0 ? 'positive' : 'negative'}`}>{percentSigned(a.gainPercent, 1)}</span></td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    {!allTime && <p className="form-hint" style={{ marginTop: 12 }}>For a period, “Invested” is the value at its start plus what you bought during it.</p>}
                 </div>
             </div>
         </>

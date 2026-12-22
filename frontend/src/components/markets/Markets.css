@@ -437,11 +437,66 @@
 
 @media (max-width: 768px) {
     .mkt-search-trigger {
-        min-width: 0;
+        min-width: 44px;
+        min-height: 44px;
+        justify-content: center;
     }
 
     .mkt-search-trigger span,
     .mkt-search-trigger kbd {
         display: none;
+    }
+
+    .mkt-grid,
+    .mkt-detail-grid,
+    .mkt-col {
+        gap: 16px;
+    }
+
+    .tv-card {
+        padding: 12px;
+    }
+
+    .mkt-actions {
+        width: 100%;
+    }
+
+    .mkt-actions > *,
+    .mkt-actions .btn {
+        flex: 1;
+        width: 100%;
+        padding: 10px 8px;
+    }
+
+    .mkt-actions > span {
+        padding: 0;
+    }
+
+    .mkt-wl-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mkt-toggle button {
+        min-height: 38px;
+    }
+
+    .mkt-icon-btn,
+    .mkt-wl-remove {
+        width: 40px;
+        height: 40px;
+    }
+
+    .mkt-search-dialog {
+        top: 12px;
+        width: calc(100vw - 24px);
+        max-height: calc(100dvh - 24px);
+    }
+
+    .mkt-search-item {
+        min-height: 48px;
+    }
+
+    .mkt-search-close {
+        padding: 10px;
     }
 }

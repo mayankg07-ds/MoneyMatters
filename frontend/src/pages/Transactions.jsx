@@ -1,242 +1,222 @@
-import { useState, useEffect } from 'react';
-import { Search, Plus, Download, Wallet, TrendingUp, DollarSign, X, ArrowUp, ArrowDown } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Search, Plus, Download, Wallet, TrendingUp, IndianRupee, Trash2 } from 'lucide-react';
 import Header from '../components/Header';
+import Modal from '../components/Modal';
+import AssetFields from '../components/AssetFields';
+import Pagination from '../components/Pagination';
+import { SortHeader, SortSelect } from '../components/Sortable';
 import { transactionsApi } from '../services/api';
-import { useToast } from '../components/Toast';
+import { useToast } from '../hooks/useToast';
+import { useSort } from '../hooks/useSort';
+import { apiErrorMessage } from '../lib/errors';
+import { downloadCsv } from '../lib/csv';
+import { inr, inrSigned, isoDate, shortDate } from '../lib/format';
 
-const fmt = (v) => {
-    if (v == null) return '₹0';
-    return '₹' + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+const TYPES = [['BUY', 'Buy'], ['SELL', 'Sell'], ['DIVIDEND', 'Dividend'], ['BONUS', 'Bonus'], ['SPLIT', 'Split']];
+const HINTS = {
+    BONUS: 'Quantity is the number of free shares you received. For a 1:1 bonus on 10 shares, enter 10.',
+    SPLIT: 'Quantity is the number of shares added. If 10 shares became 50, enter 40.',
+    DIVIDEND: 'Enter the shares you held and the dividend per share.',
 };
+const PER_PAGE = 8;
+const sumOf = (txs, type, field) => txs.filter(t => t.transactionType === type).reduce((s, t) => s + Number(t[field] || 0), 0);
 
 export default function Transactions() {
-    const [txs, setTxs] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [search, setSearch] = useState('');
-    const [typeFilter, setTypeFilter] = useState('ALL');
-    const [dateFrom, setDateFrom] = useState('');
-    const [dateTo, setDateTo] = useState('');
-    const [sortKey, setSortKey] = useState(null);
-    const [sortDir, setSortDir] = useState('asc');
+    const toast = useToast();
+    const [txs, setTxs] = useState(null);
+    const [error, setError] = useState('');
+    const [filters, setFilters] = useState({ search: '', type: 'ALL', from: '', to: '' });
     const [page, setPage] = useState(1);
     const [showModal, setShowModal] = useState(false);
-    const toast = useToast();
 
-    const [form, setForm] = useState({
-        transactionType: 'BUY', assetType: 'STOCK', assetName: '',
-        assetSymbol: '', exchange: 'NSE', quantity: '', pricePerUnit: '',
-        charges: '0', transactionDate: '', notes: '',
-    });
-    const perPage = 8;
+    const load = useCallback(() => transactionsApi.getByUser()
+        .then(res => { setTxs(res.data.data || []); setError(''); })
+        .catch(err => { console.error(err); setError(apiErrorMessage(err, 'Could not load your transactions.')); }), []);
 
-    useEffect(() => { load(); }, []);
+    useEffect(() => { load(); }, [load]);
 
-    const load = async () => {
-        setLoading(true);
+    const filter = (change) => { setFilters(f => ({ ...f, ...change })); setPage(1); };
+
+    const filtered = useMemo(() => {
+        const needle = filters.search.trim().toLowerCase();
+        return (txs || []).filter(t => (filters.type === 'ALL' || t.transactionType === filters.type)
+            && (!filters.from || t.transactionDate >= filters.from)
+            && (!filters.to || t.transactionDate <= filters.to)
+            && ((t.assetName || '').toLowerCase().includes(needle) || (t.assetSymbol || '').toLowerCase().includes(needle)));
+    }, [txs, filters]);
+    const sort = useSort(filtered);
+    const current = Math.min(page, Math.max(1, Math.ceil(filtered.length / PER_PAGE)));
+    const paged = sort.sorted.slice((current - 1) * PER_PAGE, current * PER_PAGE);
+
+    const exportCsv = () => {
+        if (!filtered.length) { toast.info('There are no transactions to export'); return; }
+        downloadCsv('transactions',
+            ['Date', 'Type', 'Symbol', 'Name', 'Quantity', 'Price', 'Charges', 'Net amount', 'Realised gain', 'Notes'],
+            sort.sorted.map(t => [t.transactionDate, t.transactionType, t.assetSymbol, t.assetName, t.quantity, t.pricePerUnit,
+                t.charges || 0, t.netAmount, t.realizedGain ?? '', t.notes]));
+        toast.success(`Exported ${filtered.length} transactions`);
+    };
+
+    const remove = async (tx) => {
+        if (!window.confirm(`Delete this ${tx.transactionType} of ${tx.assetSymbol}?\n\nYour holding is recalculated as if it never happened.`)) return;
         try {
-            const r = await transactionsApi.getByUser();
-            setTxs(r.data.data || []);
-        } catch (e) { console.error(e); toast.error('Failed to load transactions'); }
-        setLoading(false);
-    };
-
-    const filtered = txs.filter(t => {
-        const ms = (t.assetName || '').toLowerCase().includes(search.toLowerCase()) ||
-            (t.assetSymbol || '').toLowerCase().includes(search.toLowerCase());
-        const mt = typeFilter === 'ALL' || t.transactionType === typeFilter;
-        let md = true;
-        if (dateFrom) md = md && t.transactionDate >= dateFrom;
-        if (dateTo) md = md && t.transactionDate <= dateTo;
-        return ms && mt && md;
-    });
-
-    const sorted = [...filtered].sort((a, b) => {
-        if (!sortKey) return 0;
-        let va = a[sortKey], vb = b[sortKey];
-        if (typeof va === 'string') { va = va.toLowerCase(); vb = (vb || '').toLowerCase(); }
-        if (va < vb) return sortDir === 'asc' ? -1 : 1;
-        if (va > vb) return sortDir === 'asc' ? 1 : -1;
-        return 0;
-    });
-
-    const totalPages = Math.ceil(sorted.length / perPage);
-    const paged = sorted.slice((page - 1) * perPage, page * perPage);
-
-    const exportCSV = () => {
-        if (!sorted.length) {
-            toast.error('No transactions to export');
-            return;
-        }
-        const headers = ['Date', 'Type', 'Symbol', 'Name', 'Quantity', 'Price', 'Charges', 'Total Amount', 'Notes'];
-        const rows = sorted.map(t => [
-            new Date(t.transactionDate).toLocaleDateString('en-CA'), // YYYY-MM-DD for better sorting in Excel
-            t.transactionType,
-            t.assetSymbol,
-            (t.assetName || '').replace(/,/g, ' '),
-            t.quantity,
-            t.pricePerUnit,
-            t.charges || 0,
-            t.totalAmount,
-            (t.notes || '').replace(/,/g, ' ')
-        ]);
-
-        const csvContent = [
-            headers.join(','),
-            ...rows.map(row => row.join(','))
-        ].join('\n');
-
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = `transactions_${new Date().toISOString().split('T')[0]}.csv`;
-        link.click();
-        toast.success('Wait for download...');
-    };
-
-    const toggleSort = (key) => {
-        if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
-        else { setSortKey(key); setSortDir('asc'); }
-    };
-
-    const SortIcon = ({ col }) => (
-        <span className={`sort-icon ${sortKey === col ? 'active' : ''}`}>
-            {sortKey === col ? (sortDir === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />) : '⇅'}
-        </span>
-    );
-
-    const totalInvested = txs.filter(t => t.transactionType === 'BUY').reduce((s, t) => s + Number(t.totalAmount || 0), 0);
-    const totalSold = txs.filter(t => t.transactionType === 'SELL').reduce((s, t) => s + Number(t.totalAmount || 0), 0);
-    const dividends = txs.filter(t => t.transactionType === 'DIVIDEND').reduce((s, t) => s + Number(t.totalAmount || 0), 0);
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        try {
-            await transactionsApi.record({
-                ...form,
-                quantity: Number(form.quantity), pricePerUnit: Number(form.pricePerUnit),
-                charges: Number(form.charges || 0),
-            });
-            setShowModal(false);
-            toast.success('Transaction recorded!');
+            await transactionsApi.delete(tx.id);
+            toast.success('Transaction deleted');
             load();
-        } catch (e) { console.error(e); toast.error('Error recording transaction'); }
+        } catch (err) {
+            console.error(err);
+            toast.error(apiErrorMessage(err, 'Could not delete the transaction'));
+        }
     };
 
-    const handleDelete = async (id) => {
-        if (!confirm('Delete this transaction?')) return;
-        try { await transactionsApi.delete(id); toast.success('Transaction deleted'); load(); } catch (e) { console.error(e); toast.error('Failed to delete'); }
-    };
+    const all = txs || [];
+    const realized = sumOf(all, 'SELL', 'realizedGain');
 
     return (
         <>
             <Header title="Transaction History" subtitle="Complete record of your trades" />
             <div className="page-content">
-                <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                {error && <div className="notice" role="alert">{error}<button className="btn btn-secondary" onClick={load}>Try again</button></div>}
+
+                <div className={`stats-grid ${txs ? "" : "is-loading"}`} aria-busy={!txs}>
                     <div className="stat-card">
-                        <div className="stat-header"><span className="stat-label">Total Bought</span><div className="stat-icon" style={{ background: 'rgba(15, 23, 42,0.12)', color: '#0F172A' }}><Wallet size={18} /></div></div>
-                        <div className="stat-value">{fmt(totalInvested)}</div>
+                        <div className="stat-header"><span className="stat-label">Total Bought</span><div className="stat-icon" style={{ background: 'rgba(15, 23, 42, 0.12)', color: '#0F172A' }}><Wallet size={18} /></div></div>
+                        <div className="stat-value">{inr(sumOf(all, 'BUY', 'netAmount'))}</div>
                     </div>
                     <div className="stat-card">
-                        <div className="stat-header"><span className="stat-label">Total Sold</span><div className="stat-icon" style={{ background: 'rgba(220, 38, 38,0.12)', color: '#DC2626' }}><TrendingUp size={18} /></div></div>
-                        <div className="stat-value">{fmt(totalSold)}</div>
+                        <div className="stat-header"><span className="stat-label">Total Sold</span><div className="stat-icon" style={{ background: 'rgba(220, 38, 38, 0.12)', color: '#DC2626' }}><TrendingUp size={18} /></div></div>
+                        <div className="stat-value">{inr(sumOf(all, 'SELL', 'netAmount'))}</div>
                     </div>
                     <div className="stat-card">
-                        <div className="stat-header"><span className="stat-label">Dividends</span><div className="stat-icon" style={{ background: 'rgba(156, 163, 175,0.12)', color: '#9CA3AF' }}><DollarSign size={18} /></div></div>
-                        <div className="stat-value">{fmt(dividends)}</div>
+                        <div className="stat-header"><span className="stat-label">Realised Gain</span><div className="stat-icon" style={{ background: 'rgba(5, 150, 105, 0.12)', color: '#059669' }}><IndianRupee size={18} /></div></div>
+                        <div className="stat-value" style={{ color: realized < 0 ? '#DC2626' : realized > 0 ? '#059669' : undefined }}>{inrSigned(realized)}</div>
+                    </div>
+                    <div className="stat-card">
+                        <div className="stat-header"><span className="stat-label">Dividends</span><div className="stat-icon" style={{ background: 'rgba(156, 163, 175, 0.12)', color: '#9CA3AF' }}><IndianRupee size={18} /></div></div>
+                        <div className="stat-value">{inr(sumOf(all, 'DIVIDEND', 'netAmount'))}</div>
                     </div>
                 </div>
 
                 <div className="filter-bar">
-                    <div className="search-box"><Search size={16} className="icon" /><input placeholder="Search transactions..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} /></div>
-                    <input type="date" className="input-field" style={{ width: 140, padding: '6px 10px' }} value={dateFrom} onChange={e => setDateFrom(e.target.value)} title="From date" />
-                    <input type="date" className="input-field" style={{ width: 140, padding: '6px 10px' }} value={dateTo} onChange={e => setDateTo(e.target.value)} title="To date" />
-                    <select className="select-field" style={{ width: 160 }} value={typeFilter} onChange={e => { setTypeFilter(e.target.value); setPage(1); }}>
+                    <div className="search-box"><Search size={16} className="icon" /><input type="search" aria-label="Search transactions" placeholder="Search transactions..." value={filters.search} onChange={e => filter({ search: e.target.value })} /></div>
+                    <input type="date" className="input-field" style={{ width: 150 }} aria-label="From date" title="From date" max={filters.to || undefined} value={filters.from} onChange={e => filter({ from: e.target.value })} />
+                    <input type="date" className="input-field" style={{ width: 150 }} aria-label="To date" title="To date" min={filters.from || undefined} value={filters.to} onChange={e => filter({ to: e.target.value })} />
+                    <select className="select-field" style={{ width: 150 }} aria-label="Transaction type" value={filters.type} onChange={e => filter({ type: e.target.value })}>
                         <option value="ALL">All Types</option>
-                        <option value="BUY">Buy</option>
-                        <option value="SELL">Sell</option>
-                        <option value="DIVIDEND">Dividend</option>
-                        <option value="SIP">SIP</option>
+                        {TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                     </select>
-                    <button className="btn btn-secondary" onClick={exportCSV}><Download size={14} /> Export</button>
+                    <SortSelect sort={sort} options={[['transactionDate', 'Date'], ['netAmount', 'Amount'], ['quantity', 'Quantity']]} />
+                    <button className="btn btn-secondary" onClick={exportCsv} style={{ gridColumn: '1 / -1' }}><Download size={14} /> Export</button>
                     <button className="btn btn-primary" onClick={() => setShowModal(true)} id="add-tx-btn"><Plus size={16} /> New Transaction</button>
                 </div>
 
                 <div className="card">
-                    {loading ? <div className="loading-spinner"><div className="spinner"></div></div> : (
+                    {!txs ? (
+                        !error && <div className="loading-spinner"><div className="spinner"></div></div>
+                    ) : (
                         <>
                             <div className="data-table-wrapper">
-                                <table className="data-table" id="transactions-table">
+                                <table className="data-table stack" id="transactions-table">
                                     <thead><tr>
-                                        <th className="sortable-header" onClick={() => toggleSort('transactionDate')}>Date <SortIcon col="transactionDate" /></th>
-                                        <th className="sortable-header" onClick={() => toggleSort('transactionType')}>Type <SortIcon col="transactionType" /></th>
-                                        <th className="sortable-header" onClick={() => toggleSort('assetSymbol')}>Asset <SortIcon col="assetSymbol" /></th>
-                                        <th className="sortable-header" onClick={() => toggleSort('quantity')}>Qty <SortIcon col="quantity" /></th>
-                                        <th className="sortable-header" onClick={() => toggleSort('pricePerUnit')}>Price <SortIcon col="pricePerUnit" /></th>
+                                        <SortHeader sort={sort} col="assetSymbol">Asset</SortHeader>
+                                        <SortHeader sort={sort} col="transactionDate">Date</SortHeader>
+                                        <SortHeader sort={sort} col="transactionType">Type</SortHeader>
+                                        <SortHeader sort={sort} col="quantity">Qty</SortHeader>
+                                        <SortHeader sort={sort} col="pricePerUnit">Price</SortHeader>
                                         <th>Charges</th>
-                                        <th className="sortable-header" onClick={() => toggleSort('totalAmount')}>Net Amount <SortIcon col="totalAmount" /></th>
-                                        <th></th>
+                                        <SortHeader sort={sort} col="netAmount">Net Amount</SortHeader>
+                                        <SortHeader sort={sort} col="realizedGain">Realised</SortHeader>
+                                        <th><span className="sr-only">Actions</span></th>
                                     </tr></thead>
                                     <tbody>
-                                        {paged.length === 0 ? <tr><td colSpan="8" style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>No transactions found.</td></tr> :
-                                            paged.map(tx => (
-                                                <tr key={tx.id}>
-                                                    <td style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{new Date(tx.transactionDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
-                                                    <td><span className={`badge badge-${tx.transactionType?.toLowerCase()}`}>{tx.transactionType}</span></td>
-                                                    <td><div className="asset-info"><div className="asset-name">{tx.assetSymbol}</div><div className="asset-sub">{tx.assetName}</div></div></td>
-                                                    <td>{Number(tx.quantity).toFixed(2)}</td>
-                                                    <td>{fmt(tx.pricePerUnit)}</td>
-                                                    <td style={{ color: 'var(--text-muted)' }}>{fmt(tx.charges)}</td>
-                                                    <td style={{ fontWeight: 600 }}>{fmt(tx.totalAmount)}</td>
-                                                    <td><button className="btn-icon" onClick={() => handleDelete(tx.id)} style={{ borderColor: 'rgba(220, 38, 38,0.3)', color: '#DC2626' }}>×</button></td>
-                                                </tr>
-                                            ))}
+                                        {paged.length === 0 ? (
+                                            <tr><td colSpan="9" className="empty-cell">{all.length ? 'No transactions match your filters.' : 'No transactions yet.'}</td></tr>
+                                        ) : paged.map(tx => (
+                                            <tr key={tx.id}>
+                                                <td><div className="asset-info"><div className="asset-name">{tx.assetSymbol}</div><div className="asset-sub">{tx.assetName}</div></div></td>
+                                                <td data-label="Date" style={{ whiteSpace: 'nowrap' }}>{shortDate(tx.transactionDate)}</td>
+                                                <td data-label="Type"><span className={`badge badge-${tx.transactionType?.toLowerCase()}`}>{tx.transactionType}</span></td>
+                                                <td data-label="Quantity">{Number(tx.quantity).toLocaleString('en-IN', { maximumFractionDigits: 4 })}</td>
+                                                <td data-label="Price">{inr(tx.pricePerUnit, 2)}</td>
+                                                <td data-label="Charges">{inr(tx.charges, 2)}</td>
+                                                <td data-label="Net amount" style={{ fontWeight: 600 }}>{inr(tx.netAmount, 2)}</td>
+                                                <td data-label="Realised gain" className={tx.realizedGain == null ? '' : tx.realizedGain >= 0 ? 'gain-positive' : 'gain-negative'}>
+                                                    {tx.realizedGain == null ? '–' : inrSigned(tx.realizedGain)}
+                                                </td>
+                                                <td data-label="Delete">
+                                                    <button className="btn-icon" onClick={() => remove(tx)} title="Delete" aria-label={`Delete ${tx.transactionType} of ${tx.assetSymbol}`} style={{ borderColor: 'rgba(220, 38, 38, 0.3)', color: '#DC2626' }}><Trash2 size={14} /></button>
+                                                </td>
+                                            </tr>
+                                        ))}
                                     </tbody>
                                 </table>
                             </div>
-                            {totalPages > 1 && (
-                                <div className="pagination">
-                                    <div className="page-info">Showing <span>{(page - 1) * perPage + 1}</span>-<span>{Math.min(page * perPage, filtered.length)}</span> of <span>{filtered.length}</span></div>
-                                    <div className="page-buttons">
-                                        <button className="page-btn" disabled={page === 1} onClick={() => setPage(p => p - 1)}>‹</button>
-                                        {Array.from({ length: totalPages }, (_, i) => <button key={i + 1} className={`page-btn ${page === i + 1 ? 'active' : ''}`} onClick={() => setPage(i + 1)}>{i + 1}</button>)}
-                                        <button className="page-btn" disabled={page === totalPages} onClick={() => setPage(p => p + 1)}>›</button>
-                                    </div>
-                                </div>
-                            )}
+                            <Pagination page={current} perPage={PER_PAGE} total={filtered.length} onChange={setPage} />
                         </>
                     )}
                 </div>
 
-                {showModal && (
-                    <div className="modal-overlay" onClick={() => setShowModal(false)}>
-                        <div className="modal" onClick={e => e.stopPropagation()}>
-                            <div className="modal-header"><h2>New Transaction</h2><button className="btn-icon" onClick={() => setShowModal(false)}><X size={18} /></button></div>
-                            <form onSubmit={handleSubmit}>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                                    <div className="input-group"><label>Type</label><select className="select-field" value={form.transactionType} onChange={e => setForm({ ...form, transactionType: e.target.value })}><option value="BUY">Buy</option><option value="SELL">Sell</option><option value="DIVIDEND">Dividend</option><option value="SIP">SIP</option></select></div>
-                                    <div className="input-group"><label>Asset Type</label><select className="select-field" value={form.assetType} onChange={e => setForm({ ...form, assetType: e.target.value })}>{['STOCK', 'MUTUAL_FUND', 'ETF', 'BOND', 'GOLD'].map(t => <option key={t} value={t}>{t.replace('_', ' ')}</option>)}</select></div>
-                                </div>
-                                <div className="input-group"><label>Asset Name</label><input className="input-field" value={form.assetName} onChange={e => setForm({ ...form, assetName: e.target.value })} required /></div>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                                    <div className="input-group"><label>Symbol</label><input className="input-field" value={form.assetSymbol} onChange={e => setForm({ ...form, assetSymbol: e.target.value })} required /></div>
-                                    <div className="input-group"><label>Exchange</label><select className="select-field" value={form.exchange} onChange={e => setForm({ ...form, exchange: e.target.value })}><option value="NSE">NSE</option><option value="BSE">BSE</option></select></div>
-                                </div>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
-                                    <div className="input-group"><label>Quantity</label><input className="input-field" type="number" step="0.01" value={form.quantity} onChange={e => setForm({ ...form, quantity: e.target.value })} required /></div>
-                                    <div className="input-group"><label>Price</label><input className="input-field" type="number" step="0.01" value={form.pricePerUnit} onChange={e => setForm({ ...form, pricePerUnit: e.target.value })} required /></div>
-                                    <div className="input-group"><label>Charges</label><input className="input-field" type="number" step="0.01" value={form.charges} onChange={e => setForm({ ...form, charges: e.target.value })} /></div>
-                                </div>
-                                <div className="input-group"><label>Date</label><input className="input-field" type="date" value={form.transactionDate} onChange={e => setForm({ ...form, transactionDate: e.target.value })} required /></div>
-                                <div className="input-group"><label>Notes</label><input className="input-field" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
-                                <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
-                                    <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowModal(false)}>Cancel</button>
-                                    <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>Record</button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                )}
+                {showModal && <TransactionModal onClose={() => setShowModal(false)} onSaved={() => { setShowModal(false); load(); }} />}
             </div>
         </>
+    );
+}
+
+function TransactionModal({ onClose, onSaved }) {
+    const toast = useToast();
+    const [form, setForm] = useState(() => ({
+        transactionType: 'BUY', assetType: 'STOCK', assetName: '', assetSymbol: '', exchange: 'NSE',
+        quantity: '', pricePerUnit: '', charges: '', transactionDate: isoDate(), notes: '',
+    }));
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
+    const change = (fields) => setForm(f => ({ ...f, ...fields }));
+    const free = form.transactionType === 'BONUS' || form.transactionType === 'SPLIT'; // no money changes hands
+
+    const submit = async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        setError('');
+        try {
+            await transactionsApi.record({
+                ...form, quantity: Number(form.quantity),
+                pricePerUnit: free ? 0 : Number(form.pricePerUnit), charges: free ? 0 : Number(form.charges || 0),
+            });
+            toast.success('Transaction recorded');
+            onSaved();
+        } catch (err) {
+            console.error(err);
+            setError(apiErrorMessage(err, 'Could not record the transaction'));
+            setSaving(false);
+        }
+    };
+
+    return (
+        <Modal title="New Transaction" onClose={onClose}>
+            <form onSubmit={submit}>
+                <div className="input-group">
+                    <label htmlFor="tx-type">Type</label>
+                    <select id="tx-type" className="select-field" value={form.transactionType} onChange={e => change({ transactionType: e.target.value })}>
+                        {TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                    {HINTS[form.transactionType] && <p className="form-hint" style={{ marginTop: 6 }}>{HINTS[form.transactionType]}</p>}
+                </div>
+                <AssetFields form={form} onChange={change} />
+                <div className={free ? '' : 'form-row-3'}>
+                    <div className="input-group"><label htmlFor="tx-qty">Quantity</label><input id="tx-qty" className="input-field" type="number" inputMode="decimal" step="any" min="0" value={form.quantity} onChange={e => change({ quantity: e.target.value })} required /></div>
+                    {!free && <>
+                        <div className="input-group"><label htmlFor="tx-price">Price (₹)</label><input id="tx-price" className="input-field" type="number" inputMode="decimal" step="any" min="0" value={form.pricePerUnit} onChange={e => change({ pricePerUnit: e.target.value })} required /></div>
+                        <div className="input-group"><label htmlFor="tx-charges">Charges (₹)</label><input id="tx-charges" className="input-field" type="number" inputMode="decimal" step="any" min="0" placeholder="0" value={form.charges} onChange={e => change({ charges: e.target.value })} /></div>
+                    </>}
+                </div>
+                <div className="input-group"><label htmlFor="tx-date">Date</label><input id="tx-date" className="input-field" type="date" max={isoDate()} value={form.transactionDate} onChange={e => change({ transactionDate: e.target.value })} required /></div>
+                <div className="input-group"><label htmlFor="tx-notes">Notes</label><input id="tx-notes" className="input-field" maxLength={500} value={form.notes} onChange={e => change({ notes: e.target.value })} /></div>
+                {error && <div className="form-error" role="alert">{error}</div>}
+                <div className="btn-row">
+                    <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+                    <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Record'}</button>
+                </div>
+            </form>
+        </Modal>
     );
 }

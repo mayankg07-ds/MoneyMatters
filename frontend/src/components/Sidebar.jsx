@@ -35,8 +35,9 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }) {
     const navigate = useNavigate();
     const demo = isDemo();
     const [mobileOpen, setMobileOpen] = useState(false);
-    const userName = user?.fullName || user?.firstName || 'User';
-    const initials = userName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+    const userName = user?.fullName || user?.firstName || user?.username || 'User';
+    const email = user?.primaryEmailAddress?.emailAddress;
+    const initials = userName.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase();
 
     const isActive = (path) => {
         if (path === '/calculators') return location.pathname.startsWith('/calculators');
@@ -59,7 +60,8 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }) {
     return (
         <>
             {/* Mobile hamburger toggle */}
-            <button className="sidebar-toggle" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle menu">
+            <button type="button" className={`sidebar-toggle ${mobileOpen ? 'open' : ''}`} onClick={() => setMobileOpen(!mobileOpen)}
+                aria-label={mobileOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileOpen}>
                 {mobileOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
 
@@ -116,7 +118,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }) {
                         </div>
                         <div className="user-info">
                             <span className="user-name">{userName}</span>
-                            <span className="user-role">{demo ? 'Demo Mode' : 'Pro Investor'}</span>
+                            <span className="user-role">{demo ? 'Demo Mode' : email}</span>
                         </div>
                     </div>
                 </div>

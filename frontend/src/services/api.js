@@ -5,7 +5,7 @@ import { demoAdapter } from '../demo/demoAdapter';
 const API = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8082/api/v1',
   headers: { 'Content-Type': 'application/json' },
-  withCredentials: true,
+  timeout: 90000, // AI answers take ~20 s, and a sleeping free-tier server about a minute
 });
 
 // Demo mode: serve requests from the in-browser sandbox instead of the backend.
@@ -41,6 +41,7 @@ export const analyticsApi = {
   getByUser: () => API.get('/portfolio/analytics/user'),
   getByDateRange: (start, end) =>
     API.get('/portfolio/analytics/user/date-range', { params: { startDate: start, endDate: end } }),
+  getHistory: (start) => API.get('/portfolio/analytics/user/history', { params: { startDate: start } }),
 };
 
 // ─── Stock Prices ───

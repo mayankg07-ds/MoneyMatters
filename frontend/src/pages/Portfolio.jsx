@@ -1,176 +1,106 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import {
-    Building2, TrendingUp, Wallet, ArrowUpRight,
-    Search, Plus, RefreshCw, MoreVertical,
-    Edit2, Trash2, X, ArrowUp, ArrowDown,
-} from 'lucide-react';
+import { Building2, TrendingUp, Wallet, ArrowUpRight, Search, Plus, RefreshCw, Edit2, Trash2 } from 'lucide-react';
 import Header from '../components/Header';
-import { holdingsApi } from '../services/api';
-import { useToast } from '../components/Toast';
+import Modal from '../components/Modal';
+import AssetFields from '../components/AssetFields';
+import Pagination from '../components/Pagination';
+import { SortHeader, SortSelect } from '../components/Sortable';
 import PortfolioAnalyser from '../components/ai/PortfolioAnalyser';
-import nifty500 from '../assets/nifty500.json';
-
-const formatCurrency = (v) => {
-    if (v == null) return '₹0';
-    return '₹' + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });
-};
+import { holdingsApi } from '../services/api';
+import { useToast } from '../hooks/useToast';
+import { useSort } from '../hooks/useSort';
+import { apiErrorMessage } from '../lib/errors';
+import { inr, inrSigned, isoDate, percentSigned } from '../lib/format';
 
 const ASSET_TYPES = ['ALL', 'STOCK', 'MUTUAL_FUND', 'ETF', 'BOND', 'GOLD'];
-const iconColors = ['#0F172A', '#374151', '#4B5563', '#6B7280', '#1E293B', '#9CA3AF', '#374151'];
+const ICON_COLORS = ['#0F172A', '#374151', '#4B5563', '#6B7280', '#1E293B', '#9CA3AF'];
+const PER_PAGE = 6;
+const EMPTY_FORM = {
+    assetType: 'STOCK', assetName: '', assetSymbol: '', exchange: 'NSE', quantity: '', avgBuyPrice: '', purchaseDate: '',
+};
+const COLUMNS = [
+    ['assetSymbol', 'Symbol / Name'], ['quantity', 'Quantity'], ['avgBuyPrice', 'Avg Buy Price'],
+    ['currentPrice', 'Current Price'], ['currentValue', 'Current Value'], ['unrealizedGain', 'Total Gain/Loss'],
+];
+
+const fetchPortfolio = async () => {
+    const [holdings, summary] = await Promise.all([holdingsApi.getByUser(), holdingsApi.getSummary()]);
+    return { holdings: holdings.data.data || [], summary: summary.data.data };
+};
 
 export default function Portfolio() {
-    const [holdings, setHoldings] = useState([]);
-    const [summary, setSummary] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const toast = useToast();
+    const navigate = useNavigate();
+    const location = useLocation();
+    // "Add to Portfolio" on a stock page navigates here with { state: { prefill } }
+    const prefill = location.state?.prefill;
+    const [modal, setModal] = useState(prefill ? { initial: prefill } : null); // { initial, holding? }
+    const [data, setData] = useState(null);
+    const [error, setError] = useState('');
+    const [refreshing, setRefreshing] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterType, setFilterType] = useState('ALL');
-    const [currentPage, setCurrentPage] = useState(1);
-    // "Add to Portfolio" on a Markets stock page navigates here with { state: { prefill } }:
-    // open the Add Holding modal with those fields filled in.
-    const location = useLocation();
-    const navigate = useNavigate();
-    const prefill = location.state?.prefill;
-    const [showModal, setShowModal] = useState(Boolean(prefill));
-    const [editingHolding, setEditingHolding] = useState(null);
-    const [sortKey, setSortKey] = useState(null);
-    const [sortDir, setSortDir] = useState('asc');
-    const toast = useToast();
-    const [form, setForm] = useState(() => ({
-        assetType: 'STOCK', assetName: '', assetSymbol: '',
-        exchange: 'NSE', quantity: '', avgBuyPrice: '', purchaseDate: '',
-        ...prefill,
-    }));
+    const [page, setPage] = useState(1);
 
     // drop the prefill from history so a refresh / back doesn't reopen the modal
     useEffect(() => {
         if (location.state?.prefill) navigate(location.pathname, { replace: true, state: null });
     }, [location, navigate]);
-    const [showSuggestions, setShowSuggestions] = useState(false);
-    const [suggestions, setSuggestions] = useState([]);
-    const [activeField, setActiveField] = useState(null);
-    
-    const perPage = 6;
 
-    useEffect(() => { loadData(); }, []);
+    const load = useCallback(() => fetchPortfolio()
+        .then(next => { setData(next); setError(''); })
+        .catch(err => { console.error(err); setError(apiErrorMessage(err, 'Could not load your portfolio.')); }), []);
 
-    const loadData = async () => {
-        setLoading(true);
+    useEffect(() => { load(); }, [load]);
+
+    // Links to /portfolio#ai-analysis: wait until the table above has its final height
+    const loaded = data !== null;
+    useEffect(() => {
+        if (loaded && location.hash === '#ai-analysis') {
+            document.getElementById('ai-analysis')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }, [loaded, location.hash]);
+
+    const filtered = useMemo(() => {
+        const needle = searchTerm.trim().toLowerCase();
+        return (data?.holdings || []).filter(h => (filterType === 'ALL' || h.assetType === filterType)
+            && (h.assetName?.toLowerCase().includes(needle) || h.assetSymbol?.toLowerCase().includes(needle)));
+    }, [data, searchTerm, filterType]);
+    const sort = useSort(filtered);
+    // Deleting the last row of the last page must not leave an empty page behind
+    const current = Math.min(page, Math.max(1, Math.ceil(filtered.length / PER_PAGE)));
+    const paged = sort.sorted.slice((current - 1) * PER_PAGE, current * PER_PAGE);
+
+    const refreshPrices = async () => {
+        setRefreshing(true);
         try {
-            const [hRes, sRes] = await Promise.allSettled([
-                holdingsApi.getByUser(),
-                holdingsApi.getSummary(),
-            ]);
-            if (hRes.status === 'fulfilled') setHoldings(hRes.value.data.data || []);
-            if (sRes.status === 'fulfilled') setSummary(sRes.value.data.data);
-        } catch (e) { console.error(e); }
-        setLoading(false);
+            await holdingsApi.refreshAll();
+            await load();
+            toast.success('Prices refreshed');
+        } catch (err) {
+            console.error(err);
+            toast.error(apiErrorMessage(err, 'Could not refresh prices'));
+        }
+        setRefreshing(false);
     };
 
-    const filtered = holdings.filter((h) => {
-        const matchSearch = h.assetName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            h.assetSymbol?.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchType = filterType === 'ALL' || h.assetType === filterType;
-        return matchSearch && matchType;
-    });
-
-    const sorted = [...filtered].sort((a, b) => {
-        if (!sortKey) return 0;
-        let va = a[sortKey], vb = b[sortKey];
-        if (typeof va === 'string') { va = va.toLowerCase(); vb = (vb || '').toLowerCase(); }
-        if (va < vb) return sortDir === 'asc' ? -1 : 1;
-        if (va > vb) return sortDir === 'asc' ? 1 : -1;
-        return 0;
-    });
-
-    const totalPages = Math.ceil(sorted.length / perPage);
-    const paged = sorted.slice((currentPage - 1) * perPage, currentPage * perPage);
-
-    const toggleSort = (key) => {
-        if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
-        else { setSortKey(key); setSortDir('asc'); }
-    };
-
-    const SortIcon = ({ col }) => (
-        <span className={`sort-icon ${sortKey === col ? 'active' : ''}`}>
-            {sortKey === col ? (sortDir === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />) : '⇅'}
-        </span>
-    );
-
-    const handleRefreshAll = async () => {
-        try { await holdingsApi.refreshAll(); loadData(); toast.success('Prices refreshed'); } catch (e) { console.error(e); toast.error('Failed to refresh prices'); }
-    };
-
-    const openAdd = () => {
-        setEditingHolding(null);
-        setForm({ assetType: 'STOCK', assetName: '', assetSymbol: '', exchange: 'NSE', quantity: '', avgBuyPrice: '', purchaseDate: '' });
-        setShowModal(true);
-    };
-
-    const openEdit = (h) => {
-        setEditingHolding(h);
-        setForm({
-            assetType: h.assetType, assetName: h.assetName,
-            assetSymbol: h.assetSymbol, exchange: h.exchange, quantity: h.quantity,
-            avgBuyPrice: h.avgBuyPrice, purchaseDate: h.purchaseDate || '',
-        });
-        setShowModal(true);
-    };
-
-    const handleSearchInput = (e, field) => {
-        const val = e.target.value;
-        setForm({ ...form, [field]: val });
-        setActiveField(field);
-        
-        if (val.length > 0) {
-            const lower=val.toLowerCase();
-            const filtered = nifty500.filter(item => 
-                (item.Symbol && item.Symbol.toLowerCase().includes(lower)) || 
-                (item['Company Name'] && item['Company Name'].toLowerCase().includes(lower))
-            ).slice(0, 10);
-            
-            setSuggestions(filtered);
-            setShowSuggestions(true);
-        } else {
-            setShowSuggestions(false);
-            setSuggestions([]);
+    const remove = async (h) => {
+        if (!window.confirm(`Delete ${h.assetSymbol}?\n\nAll its transactions are deleted too, including past sales and dividends. If you sold it, record a SELL transaction instead.`)) return;
+        try {
+            await holdingsApi.delete(h.id);
+            toast.success(`${h.assetSymbol} deleted`);
+            load();
+        } catch (err) {
+            console.error(err);
+            toast.error(apiErrorMessage(err, 'Could not delete the holding'));
         }
     };
 
-    const handleSuggestionClick = (s) => {
-        setForm({
-            ...form,
-            assetSymbol: s.Symbol,
-            assetName: s['Company Name'],
-            exchange: 'NSE'
-        });
-        setShowSuggestions(false);
-    };
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        const payload = { ...form, quantity: Number(form.quantity), avgBuyPrice: Number(form.avgBuyPrice) };
-        try {
-            if (editingHolding) {
-                await holdingsApi.update(editingHolding.id, payload);
-            } else {
-                await holdingsApi.create(payload);
-            }
-            setShowModal(false);
-            toast.success(editingHolding ? 'Holding updated!' : 'Holding added!');
-            loadData();
-        } catch (e) { console.error(e); toast.error('Error saving holding'); }
-    };
-
-    const handleDelete = async (id) => {
-        if (!confirm('Delete this holding?')) return;
-        try { await holdingsApi.delete(id); toast.success('Holding deleted'); loadData(); } catch (e) { console.error(e); toast.error('Failed to delete'); }
-    };
-
-    const totalInvested = summary?.totalInvested || 0;
-    const currentValue = summary?.totalCurrentValue || 0;
-    const totalGain = summary?.totalUnrealizedGain || 0;
-    const gainPercent = summary?.totalUnrealizedGainPercent || 0;
+    const summary = data?.summary || {};
+    const totalGain = summary.totalUnrealizedGain || 0;
+    const gainPercent = summary.totalUnrealizedGainPercent || 0;
+    const gainColor = totalGain >= 0 ? '#059669' : '#DC2626';
 
     return (
         <>
@@ -178,255 +108,182 @@ export default function Portfolio() {
                 title="Portfolio Holdings"
                 subtitle="Manage your asset allocation and performance"
                 actions={
-                    <>
-                        <button className="btn btn-secondary" onClick={handleRefreshAll}><RefreshCw size={14} /> Refresh Prices</button>
-                    </>
+                    <button className="btn btn-secondary" onClick={refreshPrices} disabled={refreshing}>
+                        <RefreshCw size={14} className={refreshing ? 'spin' : ''} /> {refreshing ? 'Refreshing…' : 'Refresh Prices'}
+                    </button>
                 }
             />
             <div className="page-content">
-                {/* Stats */}
-                <div className="stats-grid">
+                {error && <div className="notice" role="alert">{error}<button className="btn btn-secondary" onClick={load}>Try again</button></div>}
+
+                <div className={`stats-grid ${loaded ? "" : "is-loading"}`} aria-busy={!loaded}>
                     <div className="stat-card">
                         <div className="stat-header">
-                            <span className="stat-label">Total Portfolio Value</span>
-                            <div className="stat-icon" style={{ background: 'rgba(156, 163, 175,0.12)', color: '#9CA3AF' }}><Building2 size={18} /></div>
+                            <span className="stat-label">Portfolio Value</span>
+                            <div className="stat-icon" style={{ background: 'rgba(156, 163, 175, 0.12)', color: '#9CA3AF' }}><Building2 size={18} /></div>
                         </div>
-                        <div className="stat-value">{formatCurrency(currentValue)}</div>
-                        <span className="stat-badge positive">↑ {formatCurrency(Math.abs(totalGain))} today</span>
+                        <div className="stat-value">{inr(summary.totalCurrentValue)}</div>
+                        <div className="stat-sub">{summary.totalHoldings || 0} holdings</div>
                     </div>
                     <div className="stat-card">
                         <div className="stat-header">
-                            <span className="stat-label">Total Profit</span>
-                            <div className="stat-icon" style={{ background: totalGain >= 0 ? 'rgba(5, 150, 105,0.12)' : 'rgba(220, 38, 38,0.12)', color: totalGain >= 0 ? '#059669' : '#DC2626' }}><TrendingUp size={18} /></div>
+                            <span className="stat-label">Unrealised Gain</span>
+                            <div className="stat-icon" style={{ background: totalGain >= 0 ? 'rgba(5, 150, 105, 0.12)' : 'rgba(220, 38, 38, 0.12)', color: gainColor }}><TrendingUp size={18} /></div>
                         </div>
-                        <div className="stat-value" style={{ color: totalGain >= 0 ? '#059669' : '#DC2626' }}>
-                            {totalGain >= 0 ? '+' : ''}{formatCurrency(totalGain)}
-                        </div>
-                        <div className="stat-sub">All Time</div>
+                        <div className="stat-value" style={{ color: gainColor }}>{inrSigned(totalGain)}</div>
+                        <div className="stat-sub">Since you bought</div>
                     </div>
                     <div className="stat-card">
                         <div className="stat-header">
                             <span className="stat-label">Invested Capital</span>
-                            <div className="stat-icon" style={{ background: 'rgba(75, 85, 99,0.12)', color: '#4B5563' }}><Wallet size={18} /></div>
+                            <div className="stat-icon" style={{ background: 'rgba(75, 85, 99, 0.12)', color: '#4B5563' }}><Wallet size={18} /></div>
                         </div>
-                        <div className="stat-value">{formatCurrency(totalInvested)}</div>
-                        <div className="stat-sub">Principal</div>
+                        <div className="stat-value">{inr(summary.totalInvested)}</div>
+                        <div className="stat-sub">Including charges</div>
                     </div>
                     <div className="stat-card">
                         <div className="stat-header">
                             <span className="stat-label">Returns</span>
-                            <div className="stat-icon" style={{ background: 'rgba(15, 23, 42,0.12)', color: '#0F172A' }}><ArrowUpRight size={18} /></div>
+                            <div className="stat-icon" style={{ background: 'rgba(15, 23, 42, 0.12)', color: '#0F172A' }}><ArrowUpRight size={18} /></div>
                         </div>
-                        <div className="stat-value">{gainPercent >= 0 ? '+' : ''}{Number(gainPercent).toFixed(2)}%</div>
-                        <div className="stat-sub">Overall return</div>
+                        <div className="stat-value">{percentSigned(gainPercent)}</div>
+                        <div className="stat-sub">On current holdings</div>
                     </div>
                 </div>
 
-                {/* Filter Bar */}
                 <div className="filter-bar">
                     <div className="search-box">
                         <Search size={16} className="icon" />
-                        <input
-                            placeholder="Search holdings..."
-                            value={searchTerm}
-                            onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-                        />
+                        <input type="search" aria-label="Search holdings" placeholder="Search holdings..." value={searchTerm}
+                            onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }} />
                     </div>
-                    <select className="select-field" style={{ width: 180 }} value={filterType} onChange={(e) => { setFilterType(e.target.value); setCurrentPage(1); }}>
+                    <select className="select-field" aria-label="Asset type" style={{ width: 180 }} value={filterType}
+                        onChange={(e) => { setFilterType(e.target.value); setPage(1); }}>
                         {ASSET_TYPES.map((t) => <option key={t} value={t}>{t === 'ALL' ? 'All Asset Types' : t.replace('_', ' ')}</option>)}
                     </select>
-                    <button className="btn btn-primary" onClick={openAdd} id="add-holding-btn"><Plus size={16} /> Add Holding</button>
+                    <SortSelect sort={sort} options={COLUMNS.slice(1)} />
+                    <button className="btn btn-primary" onClick={() => setModal({ initial: {} })} id="add-holding-btn"><Plus size={16} /> Add Holding</button>
                 </div>
 
-                {/* Holdings Table */}
                 <div className="card">
-                    {loading ? (
-                        <div className="loading-spinner"><div className="spinner"></div></div>
+                    {!loaded ? (
+                        !error && <div className="loading-spinner"><div className="spinner"></div></div>
                     ) : (
                         <>
                             <div className="data-table-wrapper">
-                                <table className="data-table" id="holdings-table">
+                                <table className="data-table stack" id="holdings-table">
                                     <thead>
                                         <tr>
-                                            <th className="sortable-header" onClick={() => toggleSort('assetSymbol')}>Symbol / Name <SortIcon col="assetSymbol" /></th>
-                                            <th className="sortable-header" onClick={() => toggleSort('quantity')}>Quantity <SortIcon col="quantity" /></th>
-                                            <th className="sortable-header" onClick={() => toggleSort('avgBuyPrice')}>Avg Buy Price <SortIcon col="avgBuyPrice" /></th>
-                                            <th className="sortable-header" onClick={() => toggleSort('currentPrice')}>Current Price <SortIcon col="currentPrice" /></th>
-                                            <th className="sortable-header" onClick={() => toggleSort('currentValue')}>Current Value <SortIcon col="currentValue" /></th>
-                                            <th className="sortable-header" onClick={() => toggleSort('unrealizedGain')}>Total Gain/Loss <SortIcon col="unrealizedGain" /></th>
+                                            {COLUMNS.map(([col, label]) => <SortHeader key={col} sort={sort} col={col}>{label}</SortHeader>)}
                                             <th>Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {paged.length === 0 ? (
-                                            <tr><td colSpan="7" style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>No holdings found. Click "Add Holding" to start.</td></tr>
-                                        ) : paged.map((h, i) => {
-                                            const gain = h.unrealizedGain || 0;
-                                            const gainPct = h.unrealizedGainPercent || 0;
-                                            return (
-                                                <tr key={h.id}>
-                                                    <td>
-                                                        <div className="asset-cell">
-                                                            <div className="asset-icon" style={{ background: iconColors[i % iconColors.length] }}>
-                                                                {h.assetSymbol?.[0]}
-                                                            </div>
-                                                            <div className="asset-info">
-                                                                <div className="asset-name">{h.assetSymbol}</div>
-                                                                <div className="asset-sub">{h.assetName}</div>
-                                                            </div>
+                                            <tr><td colSpan="7" className="empty-cell">
+                                                {data.holdings.length ? 'No holdings match your search.' : 'No holdings yet. Tap "Add Holding" to start.'}
+                                            </td></tr>
+                                        ) : paged.map((h, i) => (
+                                            <tr key={h.id}>
+                                                <td>
+                                                    <div className="asset-cell">
+                                                        <div className="asset-icon" style={{ background: ICON_COLORS[i % ICON_COLORS.length] }}>{h.assetSymbol?.[0]}</div>
+                                                        <div className="asset-info">
+                                                            <div className="asset-name">{h.assetSymbol}</div>
+                                                            <div className="asset-sub">{h.assetName}</div>
                                                         </div>
-                                                    </td>
-                                                    <td>{Number(h.quantity).toFixed(2)}</td>
-                                                    <td>{formatCurrency(h.avgBuyPrice)}</td>
-                                                    <td>{formatCurrency(h.currentPrice)}</td>
-                                                    <td>{formatCurrency(h.currentValue)}</td>
-                                                    <td>
-                                                        <div className={gain >= 0 ? 'gain-positive' : 'gain-negative'}>
-                                                            {gain >= 0 ? '+' : ''}{formatCurrency(gain)}
-                                                            <div style={{ fontSize: '0.75rem' }}>{gain >= 0 ? '+' : ''}{Number(gainPct).toFixed(2)}%</div>
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <div style={{ display: 'flex', gap: 6 }}>
-                                                            <button className="btn-icon" onClick={() => openEdit(h)} title="Edit"><Edit2 size={14} /></button>
-                                                            <button className="btn-icon" onClick={() => handleDelete(h.id)} title="Delete" style={{ borderColor: 'rgba(220, 38, 38,0.3)', color: '#DC2626' }}><Trash2 size={14} /></button>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
+                                                    </div>
+                                                </td>
+                                                <td data-label="Quantity">{Number(h.quantity).toLocaleString('en-IN', { maximumFractionDigits: 4 })}</td>
+                                                <td data-label="Avg buy price">{inr(h.avgBuyPrice, 2)}</td>
+                                                <td data-label="Current price">{inr(h.currentPrice, 2)}</td>
+                                                <td data-label="Current value">{inr(h.currentValue)}</td>
+                                                <td data-label="Gain/Loss">
+                                                    <div className={h.unrealizedGain >= 0 ? 'gain-positive' : 'gain-negative'}>
+                                                        {inrSigned(h.unrealizedGain)}
+                                                        <div style={{ fontSize: '0.75rem' }}>{percentSigned(h.unrealizedGainPercent)}</div>
+                                                    </div>
+                                                </td>
+                                                <td data-label="Actions">
+                                                    <div style={{ display: 'flex', gap: 8 }}>
+                                                        <button className="btn-icon" onClick={() => setModal({ initial: h, holding: h })} title="Edit" aria-label={`Edit ${h.assetSymbol}`}><Edit2 size={14} /></button>
+                                                        <button className="btn-icon" onClick={() => remove(h)} title="Delete" aria-label={`Delete ${h.assetSymbol}`} style={{ borderColor: 'rgba(220, 38, 38, 0.3)', color: '#DC2626' }}><Trash2 size={14} /></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
                                     </tbody>
                                 </table>
                             </div>
-
-                            {totalPages > 1 && (
-                                <div className="pagination">
-                                    <div className="page-info">Showing <span>{(currentPage - 1) * perPage + 1}</span> to <span>{Math.min(currentPage * perPage, filtered.length)}</span> of <span>{filtered.length}</span> results</div>
-                                    <div className="page-buttons">
-                                        <button className="page-btn" disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)}>‹</button>
-                                        {Array.from({ length: totalPages }, (_, i) => (
-                                            <button key={i + 1} className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`} onClick={() => setCurrentPage(i + 1)}>{i + 1}</button>
-                                        ))}
-                                        <button className="page-btn" disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => p + 1)}>›</button>
-                                    </div>
-                                </div>
-                            )}
+                            <Pagination page={current} perPage={PER_PAGE} total={filtered.length} onChange={setPage} />
                         </>
                     )}
                 </div>
 
                 <PortfolioAnalyser />
 
-                {/* Add/Edit Modal */}
-                {showModal && (
-                    <div className="modal-overlay" onClick={() => setShowModal(false)}>
-                        <div className="modal" onClick={(e) => e.stopPropagation()}>
-                            <div className="modal-header">
-                                <h2>{editingHolding ? 'Edit Holding' : 'Add New Holding'}</h2>
-                                <button className="btn-icon" onClick={() => setShowModal(false)}><X size={18} /></button>
-                            </div>
-                            <form onSubmit={handleSubmit}>
-                                <div className="input-group">
-                                    <label>Asset Type</label>
-                                    <select className="select-field" value={form.assetType} onChange={e => {
-                                        const newType = e.target.value;
-                                        if (newType === 'GOLD') {
-                                            setForm({ ...form, assetType: newType, assetName: 'Gold', assetSymbol: 'GOLD', exchange: 'NONE' });
-                                        } else {
-                                            setForm({ ...form, assetType: newType });
-                                        }
-                                    }}>
-                                        {['STOCK', 'MUTUAL_FUND', 'ETF', 'BOND', 'GOLD'].map(t => <option key={t} value={t}>{t.replace('_', ' ')}</option>)}
-                                    </select>
-                                </div>
-                                {form.assetType !== 'GOLD' && (
-                                    <>
-                                        <div className="input-group autocomplete-container">
-                                    <label>Asset Name</label>
-                                    <input 
-                                        className="input-field" 
-                                        placeholder="e.g. Reliance Industries" 
-                                        value={form.assetName} 
-                                        onChange={e => handleSearchInput(e, 'assetName')} 
-                                        onFocus={() => {
-                                            setActiveField('assetName');
-                                            if(suggestions.length > 0) setShowSuggestions(true);
-                                        }}
-                                        onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-                                        required 
-                                    />
-                                    {showSuggestions && activeField === 'assetName' && suggestions.length > 0 && (
-                                        <ul className="autocomplete-dropdown">
-                                            {suggestions.map(s => (
-                                                <li key={s.Symbol} className="autocomplete-item" onMouseDown={() => handleSuggestionClick(s)}>
-                                                    <span className="autocomplete-item-symbol">{s.Symbol}</span>
-                                                    <span className="autocomplete-item-name">{s['Company Name']}</span>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    )}
-                                </div>
-                                <div className="input-group autocomplete-container">
-                                    <label>Symbol</label>
-                                    <input 
-                                        className="input-field" 
-                                        placeholder="e.g. RELIANCE" 
-                                        value={form.assetSymbol} 
-                                        onChange={e => handleSearchInput(e, 'assetSymbol')} 
-                                        onFocus={() => {
-                                            setActiveField('assetSymbol');
-                                            if(suggestions.length > 0) setShowSuggestions(true);
-                                        }}
-                                        onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-                                        required 
-                                    />
-                                    {showSuggestions && activeField === 'assetSymbol' && suggestions.length > 0 && (
-                                        <ul className="autocomplete-dropdown">
-                                            {suggestions.map(s => (
-                                                <li key={s.Symbol} className="autocomplete-item" onMouseDown={() => handleSuggestionClick(s)}>
-                                                    <span className="autocomplete-item-symbol">{s.Symbol}</span>
-                                                    <span className="autocomplete-item-name">{s['Company Name']}</span>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    )}
-                                        </div>
-                                    </>
-                                )}
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                                    {form.assetType !== 'GOLD' && (
-                                        <div className="input-group">
-                                        <label>Exchange</label>
-                                        <select className="select-field" value={form.exchange} onChange={e => setForm({ ...form, exchange: e.target.value })}>
-                                            <option value="NSE">NSE</option>
-                                            <option value="BSE">BSE</option>
-                                        </select>
-                                    </div>
-                                    )}
-                                    <div className="input-group" style={form.assetType === 'GOLD' ? { gridColumn: '1 / -1' } : {}}>
-                                        <label>Purchase Date</label>
-                                        <input className="input-field" type="date" value={form.purchaseDate} onChange={e => setForm({ ...form, purchaseDate: e.target.value })} />
-                                    </div>
-                                </div>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                                    <div className="input-group">
-                                        <label>Quantity</label>
-                                        <input className="input-field" type="number" step="0.01" placeholder="10" value={form.quantity} onChange={e => setForm({ ...form, quantity: e.target.value })} required />
-                                    </div>
-                                    <div className="input-group">
-                                        <label>Avg Buy Price (₹)</label>
-                                        <input className="input-field" type="number" step="0.01" placeholder="2800.50" value={form.avgBuyPrice} onChange={e => setForm({ ...form, avgBuyPrice: e.target.value })} required />
-                                    </div>
-                                </div>
-                                <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
-                                    <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowModal(false)}>Cancel</button>
-                                    <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>{editingHolding ? 'Update Holding' : 'Add Holding'}</button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
+                {modal && (
+                    <HoldingModal {...modal} onClose={() => setModal(null)}
+                        onSaved={() => { setModal(null); load(); }} />
                 )}
             </div>
         </>
+    );
+}
+
+function HoldingModal({ initial, holding, onClose, onSaved }) {
+    const toast = useToast();
+    const [form, setForm] = useState(() =>
+        Object.fromEntries(Object.entries(EMPTY_FORM).map(([k, empty]) => [k, initial[k] ?? empty])));
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
+    const change = (fields) => setForm(f => ({ ...f, ...fields }));
+
+    const submit = async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        setError('');
+        const payload = {
+            ...form, quantity: Number(form.quantity), avgBuyPrice: Number(form.avgBuyPrice), purchaseDate: form.purchaseDate || null,
+        };
+        try {
+            await (holding ? holdingsApi.update(holding.id, payload) : holdingsApi.create(payload));
+            toast.success(holding ? 'Holding updated' : 'Holding added');
+            onSaved();
+        } catch (err) {
+            console.error(err);
+            setError(apiErrorMessage(err, 'Could not save the holding'));
+            setSaving(false);
+        }
+    };
+
+    return (
+        <Modal title={holding ? 'Edit Holding' : 'Add New Holding'} onClose={onClose}>
+            <form onSubmit={submit}>
+                <AssetFields form={form} onChange={change} />
+                <div className="form-row">
+                    <div className="input-group">
+                        <label htmlFor="holding-qty">Quantity</label>
+                        <input id="holding-qty" className="input-field" type="number" inputMode="decimal" step="any" min="0" placeholder="10" required
+                            value={form.quantity} onChange={e => change({ quantity: e.target.value })} />
+                    </div>
+                    <div className="input-group">
+                        <label htmlFor="holding-price">Avg Buy Price (₹)</label>
+                        <input id="holding-price" className="input-field" type="number" inputMode="decimal" step="any" min="0" placeholder="2800.50" required
+                            value={form.avgBuyPrice} onChange={e => change({ avgBuyPrice: e.target.value })} />
+                    </div>
+                </div>
+                <div className="input-group">
+                    <label htmlFor="holding-date">Purchase Date (today if empty)</label>
+                    <input id="holding-date" className="input-field" type="date" max={isoDate()} value={form.purchaseDate}
+                        onChange={e => change({ purchaseDate: e.target.value })} />
+                </div>
+                {error && <div className="form-error" role="alert">{error}</div>}
+                <div className="btn-row">
+                    <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+                    <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : holding ? 'Update Holding' : 'Add Holding'}</button>
+                </div>
+            </form>
+        </Modal>
     );
 }

@@ -2,7 +2,6 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import Header from '../components/Header';
 import TradingViewWidget from '../components/markets/TradingViewWidget';
-import StockSearch from '../components/markets/StockSearch';
 import StockActions from '../components/markets/StockActions';
 import {
     toTradingViewSymbol,
@@ -22,7 +21,7 @@ export default function StockDetail() {
 
     return (
         <>
-            <Header title={ticker} subtitle={symbol} actions={<StockSearch />} />
+            <Header title={ticker} subtitle={symbol} />
             <div className="page-content mkt-page">
                 <div className="mkt-detail-toolbar">
                     <Link to="/markets" className="mkt-back"><ArrowLeft size={15} /> Back to Markets</Link>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Star } from 'lucide-react';
 import { marketApi, watchlistApi } from '../../services/api';
-import { useToast } from '../Toast';
+import { useToast } from '../../hooks/useToast';
 
 const errorMessage = (err, fallback) => err?.response?.data?.message || fallback;
 

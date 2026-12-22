@@ -6,7 +6,7 @@
 
 .ticker-track {
     display: inline-flex;
-    whiteSpace: nowrap;
+    white-space: nowrap;
     animation: ticker 30s linear infinite;
     font-size: 13px;
     color: var(--land-accent-green);

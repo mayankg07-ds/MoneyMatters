@@ -1,6 +1,6 @@
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { useAuthNav } from './useAuthNav';
-import { LineChart, Home, Briefcase, Landmark, RefreshCw, FileText, ArrowRight } from 'lucide-react';
+import { LineChart, Home, Briefcase, Landmark, RefreshCw, FileText, ArrowRight, Wallet, Scale, BarChart3 } from 'lucide-react';
 
 const calculators = [
     {
@@ -44,6 +44,27 @@ const calculators = [
         path: "/calculators/ppf",
         desc: "Model your PPF maturity with the Section 80C tax advantage.",
         formula: "Fixed 7.1% p.a. Compounded Yrly"
+    },
+    {
+        icon: <Wallet size={24} color="var(--land-accent-green)" />,
+        name: "SWP Calculator",
+        path: "/calculators/swp",
+        desc: "See how long your savings last when you withdraw a fixed amount every month.",
+        formula: "Bₙ = Bₙ₋₁(1+r) - W"
+    },
+    {
+        icon: <Scale size={24} color="var(--land-accent-green)" />,
+        name: "Asset Allocation",
+        path: "/calculators/asset-allocation",
+        desc: "Find out what to buy and sell to get back to your target mix.",
+        formula: "Adjust = Target% × Total - Current"
+    },
+    {
+        icon: <BarChart3 size={24} color="var(--land-accent-green)" />,
+        name: "Cashflow Planner",
+        path: "/calculators/cashflow",
+        desc: "Project your income, expenses and savings for the next 30 years.",
+        formula: "Savings = Income - Expenses"
     }
 ];
 
@@ -61,9 +82,9 @@ export default function LandingCalculators() {
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
                         className="font-display"
-                        style={{ fontSize: '48px', fontWeight: 700, lineHeight: 1.1, marginBottom: '24px' }}
+                        style={{ fontSize: 'clamp(32px, 8vw, 48px)', fontWeight: 700, lineHeight: 1.1, marginBottom: '24px' }}
                     >
-                        Six Calculators.<br />
+                        Nine Calculators.<br />
                         Infinite Clarity.
                     </motion.h2>
                     <motion.p
@@ -79,7 +100,7 @@ export default function LandingCalculators() {
 
                 <div style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
                     gap: '24px'
                 }}>
                     {calculators.map((calc, i) => (

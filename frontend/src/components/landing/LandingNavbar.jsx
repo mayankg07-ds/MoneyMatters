@@ -1,9 +1,6 @@
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
-import GradientText from '../GradientText';
+import { motion } from 'motion/react';
 import { useAuthNav } from './useAuthNav';
-import '../Sidebar.css'; // Just for the brand icon fallback if needed
 import '../../pages/Landing.css';
 
 export default function LandingNavbar({ clerkSignInSlot }) {
@@ -12,12 +9,13 @@ export default function LandingNavbar({ clerkSignInSlot }) {
 
     useEffect(() => {
         const handleScroll = () => setScrolled(window.scrollY > 80);
-        window.addEventListener('scroll', handleScroll);
+        window.addEventListener('scroll', handleScroll, { passive: true });
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
     return (
         <motion.nav
+            className="land-nav"
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.5 }}
@@ -30,7 +28,6 @@ export default function LandingNavbar({ clerkSignInSlot }) {
                 zIndex: 100,
                 display: 'flex',
                 alignItems: 'center',
-                padding: '0 40px',
                 background: scrolled ? 'rgba(255, 255, 255, 0.88)' : 'transparent',
                 backdropFilter: scrolled ? 'blur(20px)' : 'none',
                 WebkitBackdropFilter: scrolled ? 'blur(20px)' : 'none',
@@ -39,24 +36,25 @@ export default function LandingNavbar({ clerkSignInSlot }) {
             }}
         >
             <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
-                <div
-                    style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
+                <button type="button"
+                    style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', background: 'none' }}
                     onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                    aria-label="MoneyMatters, back to top"
                 >
                     {/* Logo ◈ symbol in var(--land-accent-green) + "MoneyMatters" */}
                     <span style={{ color: 'var(--land-accent-green)', fontSize: '24px', lineHeight: 1 }}>◈</span>
-                    <span className="font-display" style={{ fontWeight: 700, fontSize: '20px', color: 'var(--land-text-primary)', letterSpacing: '0.5px' }}>
+                    <span className="font-display land-nav-name" style={{ fontWeight: 700, fontSize: '20px', color: 'var(--land-text-primary)', letterSpacing: '0.5px' }}>
                         MoneyMatters
                     </span>
-                </div>
+                </button>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '32px' }} className="nav-links-container">
-                {['Calculators', 'Portfolio', 'Markets', 'Docs'].map(link => (
+                {[['Calculators', '#calculators'], ['Portfolio', '#portfolio'], ['How it works', '#how-it-works'], ['Markets', '/markets']].map(([link, href]) => (
                     <a
                         key={link}
-                        href={link === 'Markets' ? '/markets' : `#${link.toLowerCase()}`}
-                        onClick={link === 'Markets' ? (e) => { e.preventDefault(); goTo('/markets'); } : undefined}
+                        href={href}
+                        onClick={href === '/markets' ? (e) => { e.preventDefault(); goTo('/markets'); } : undefined}
                         style={{
                             fontSize: '14px',
                             color: 'var(--land-text-secondary)',
@@ -74,15 +72,7 @@ export default function LandingNavbar({ clerkSignInSlot }) {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, justifyContent: 'flex-end' }}>
-                {/* Clerk-powered auth slot — renders SignInButton or UserButton */}
-                {clerkSignInSlot ?? (
-                    <button
-                        className="land-btn land-btn-primary"
-                        style={{ height: '40px', padding: '0 20px', fontSize: '14px', display: 'flex', gap: '6px' }}
-                    >
-                        Get Started <ArrowRight size={16} />
-                    </button>
-                )}
+                {clerkSignInSlot}
             </div>
         </motion.nav>
     );

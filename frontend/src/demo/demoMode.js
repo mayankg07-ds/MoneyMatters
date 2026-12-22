@@ -7,7 +7,7 @@ import { useUser } from '@clerk/react';
  * in-browser sandbox (see demoAdapter.js) instead of the backend.
  */
 const DEMO_KEY = 'mm.demo';
-export const DEMO_STORE_KEY = 'mm.demo.store';
+export const DEMO_STORE_KEY = 'mm.demo.store.v2';
 export const DEMO_TOUR_KEY = 'mm.demo.tourSeen';
 
 export const isDemo = () => sessionStorage.getItem(DEMO_KEY) === '1';

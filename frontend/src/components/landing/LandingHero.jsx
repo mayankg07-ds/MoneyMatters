@@ -1,6 +1,6 @@
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { ArrowRight, PlayCircle } from 'lucide-react';
-import wolfImage from '../../assets/WolfofWallStreet.png';
+import wolfImage from '../../assets/WolfofWallStreet.webp';
 import { useNavigate } from 'react-router-dom';
 import { useAuthNav } from './useAuthNav';
 import { enterDemo } from '../../demo/demoMode';
@@ -27,9 +27,7 @@ export default function LandingHero() {
         navigate('/dashboard');
     };
     return (
-        <section style={{
-            padding: 'var(--section-pad-lg)',
-            paddingTop: '160px', /* Extra for navbar */
+        <section className="land-hero" style={{
             background: `
         radial-gradient(ellipse 80% 60% at 10% 50%, rgba(15, 23, 42, 0.04), transparent),
         radial-gradient(ellipse 60% 80% at 90% 20%, rgba(156, 163, 175, 0.12), transparent),
@@ -39,11 +37,11 @@ export default function LandingHero() {
             display: 'flex',
             alignItems: 'center'
         }}>
-            <div className="landing-container" style={{ display: 'flex', gap: '40px', alignItems: 'center' }}>
+            <div className="landing-container land-split">
 
                 {/* LEFT SIDE: Copy */}
                 <motion.div
-                    style={{ width: '55%', zIndex: 10 }}
+                    style={{ flex: '55 1 0', minWidth: 0, zIndex: 10 }}
                     variants={containerVariants}
                     initial="hidden"
                     whileInView="visible"
@@ -67,7 +65,7 @@ export default function LandingHero() {
                     </motion.div>
 
                     <motion.h1 variants={itemVariants} className="font-display" style={{
-                        fontSize: '72px',
+                        fontSize: 'clamp(40px, 11vw, 72px)',
                         lineHeight: 1.05,
                         fontWeight: 700,
                         marginBottom: '24px',
@@ -90,7 +88,7 @@ export default function LandingHero() {
                         place. Built for investors who mean business.
                     </motion.p>
 
-                    <motion.div variants={itemVariants} style={{ display: 'flex', gap: '16px', marginBottom: '48px' }}>
+                    <motion.div variants={itemVariants} className="land-cta-row" style={{ marginBottom: '48px' }}>
                         <button className="land-btn land-btn-primary" style={{ height: '52px', fontSize: '16px', padding: '0 32px' }} onClick={() => goTo('/calculators')}>
                             Start Calculating <ArrowRight size={18} style={{ marginLeft: '8px' }} />
                         </button>
@@ -109,7 +107,7 @@ export default function LandingHero() {
                         display: 'flex',
                         borderTop: '1px solid var(--land-border-subtle)',
                         paddingTop: '24px',
-                        gap: '40px'
+                        gap: '16px clamp(20px, 6vw, 40px)'
                     }}>
                         {[
                             { val: '9', lbl: 'Calculators' },
@@ -126,7 +124,8 @@ export default function LandingHero() {
 
                 {/* RIGHT SIDE: Painting */}
                 <motion.div
-                    style={{ width: '45%', position: 'relative', perspective: '1000px' }}
+                    className="land-hero-art"
+                    style={{ flex: '45 1 0', minWidth: 0, position: 'relative', perspective: '1000px' }}
                     initial={{ opacity: 0, x: 40 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ duration: 1, delay: 0.4, ease: "easeOut" }}
@@ -138,7 +137,7 @@ export default function LandingHero() {
                             border: '1px solid #E5E7EB',
                             boxShadow: '0 40px 80px rgba(15, 23, 42, 0.18)',
                             overflow: 'hidden',
-                            height: '520px',
+                            height: 'clamp(300px, 80vw, 520px)',
                             position: 'relative',
                             transformOrigin: 'center center'
                         }}
@@ -147,7 +146,11 @@ export default function LandingHero() {
                     >
                         <img
                             src={wolfImage}
-                            alt="The Wolf of Wall Street"
+                            alt=""
+                            width="800"
+                            height="800"
+                            decoding="async"
+                            fetchPriority="high"
                             style={{
                                 width: '100%',
                                 height: '100%',
@@ -165,11 +168,9 @@ export default function LandingHero() {
 
                     {/* Floating Card */}
                     <motion.div
-                        className="land-dark"
+                        className="land-dark land-hero-card"
                         style={{
                             position: 'absolute',
-                            bottom: '40px',
-                            left: '-40px',
                             background: '#0F172A',
                             border: '1px solid rgba(var(--land-ink-rgb), 0.12)',
                             borderRadius: '16px',
@@ -181,7 +182,7 @@ export default function LandingHero() {
                         transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
                     >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', fontSize: '13px', color: 'var(--land-text-secondary)' }}>
-                            📈 Portfolio Today
+                            📈 Sample Portfolio
                         </div>
                         <div style={{ fontSize: '28px', fontWeight: 700, color: 'var(--land-accent-green)', letterSpacing: '-0.5px', marginBottom: '8px' }}>
                             ₹ 4,20,847 <span style={{ fontSize: '16px', background: 'rgba(var(--land-ink-rgb), 0.1)', padding: '2px 6px', borderRadius: '4px' }}>↑ +18.4%</span>

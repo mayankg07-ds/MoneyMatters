@@ -13,8 +13,8 @@ export default function Register() {
     }, [isSignedIn, isLoaded, navigate]);
 
     return (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh' }}>
-            <SignUp routing="hash" afterSignUpUrl="/dashboard" />
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100dvh', padding: 12 }}>
+            <SignUp routing="hash" forceRedirectUrl="/dashboard" signInUrl="/login" />
         </div>
     );
 }
