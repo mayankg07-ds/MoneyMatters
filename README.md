@@ -2,13 +2,13 @@
 
 > **A full-stack Indian personal finance platform** combining 10 research-grade financial calculators, a live-priced stock portfolio tracker with XIRR analytics, and an AI advisor powered by **NVIDIA Nemotron** that reads real-time Yahoo Finance fundamentals.
 
-Built as a production-style monorepo: Spring Boot 3.2 / Java 17 backend, React 19 / Vite frontend, Clerk JWT auth, Railway PostgreSQL, and a caching + rate-limiting layer designed for a free-tier LLM budget.
+Built as a production-style monorepo: Spring Boot 3.2 / Java 17 backend, React 19 / Vite frontend, Clerk JWT auth, Neon PostgreSQL, and a caching + rate-limiting layer designed for a free-tier LLM budget.
 
 ![Stack](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.2-6DB33F?logo=spring&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Railway-4169E1?logo=postgresql&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)
 ![Clerk](https://img.shields.io/badge/Auth-Clerk_JWT-6C47FF)
 ![NVIDIA](https://img.shields.io/badge/AI-NVIDIA_Nemotron-76B900?logo=nvidia&logoColor=white)
 
@@ -68,7 +68,7 @@ Every calculator has an *Explain this result with AI* button. The LLM receives t
                                         │                   │
                                         ▼                   ▼
                             ┌──────────────────┐   ┌────────────────┐
-                            │ NVIDIA NIM API   │   │ Railway        │
+                            │ NVIDIA NIM API   │   │ Neon           │
                             │ Nemotron chat    │   │ PostgreSQL     │
                             └──────────────────┘   └────────────────┘
                                         ▲
@@ -123,12 +123,12 @@ frontend/src
 | Layer         | Choice                                                                  |
 | ------------- | ----------------------------------------------------------------------- |
 | Backend       | Spring Boot 3.2, Java 17, Spring Security OAuth2 Resource Server        |
-| Persistence   | Spring Data JPA + Hibernate 6, PostgreSQL (Railway, prod), H2 (dev)     |
+| Persistence   | Spring Data JPA + Hibernate 6, PostgreSQL (Neon, prod), H2 (dev)     |
 | Frontend      | React 19, Vite, React Router, Chart.js, lucide-react                    |
 | Auth          | Clerk (frontend) + JWT validation against Clerk JWKS (backend)          |
 | AI            | NVIDIA NIM API (Nemotron model), OpenAI-compatible chat completions     |
 | Market data   | Yahoo Finance v8 `chart` + v10 `quoteSummary`                           |
-| Caching       | `@Cacheable` / `ConcurrentMapCacheManager` (portfolioAnalytics, stockPrices, stockFundamentals, aiPortfolioAnalysis) |
+| Caching       | `@Cacheable` / Caffeine, with a lifetime per cache (portfolioAnalytics, stockPrices, stockFundamentals, aiPortfolioAnalysis) |
 | Rate limiting | Custom in-memory sliding-window limiter (per-user, 1-hour window)       |
 | Financial math| `BigDecimal` with `RoundingMode.HALF_UP` — no floats anywhere           |
 | Scheduling    | `@Scheduled` price refresh, IST market hours aware                      |
@@ -141,9 +141,9 @@ frontend/src
 - **`@Cacheable` extracted into its own service.** Spring AOP doesn't intercept self-invocation, so the cached `analyse(userId)` method lives on `AiPortfolioAnalysisService` rather than the controller it's called from — a subtle bug that's easy to miss.
 - **`BigDecimal` all the way down.** Every monetary value in the calculator/portfolio modules uses `BigDecimal`, not `double`. XIRR uses Newton-Raphson over `BigDecimal`.
 - **Rate limiting at the service boundary.** `AiRateLimiter.checkAndConsume(userId)` throws a custom exception translated to HTTP 429 + `Retry-After` header by `GlobalExceptionHandler`. The frontend renders a human-readable "hit the AI limit — try again in ~N min" message.
-- **AI prompts live in one place.** `PromptBuilder` owns all 10 calculator templates, the portfolio prompt (which renders live PE / ROE / 200-DMA / analyst target for each holding), and the two follow-up system prompts. Context is truncated at 3000 chars to stay inside the token budget.
-- **Fail-soft over fail-fast for external calls.** `NemotronService` catches every exception and returns a user-visible fallback string instead of 500ing the request. Yahoo fundamentals failures for individual symbols are swallowed per-symbol so a single stale ticker doesn't break the whole analysis.
-- **No Flyway (yet).** Schema is managed by `ddl-auto: update`. H2 resets on restart in dev; Railway PostgreSQL persists in prod.
+- **AI prompts live in one place.** `PromptBuilder` owns all 10 calculator templates, the portfolio prompt (which renders live PE / ROE / 200-DMA / analyst target for each holding), and the two follow-up system prompts. Context is truncated at 8000 chars to stay inside the token budget.
+- **External failures never look like answers.** An AI failure becomes a clear 503 and gives the request back to the user's quota. Yahoo fundamentals failures for individual symbols are swallowed per-symbol so a single stale ticker doesn't break the whole analysis.
+- **No Flyway (yet).** Schema is managed by `ddl-auto: update`. Neon PostgreSQL persists.
 
 ---
 
@@ -155,7 +155,7 @@ frontend/src
 - Maven (the `mvnw` wrapper is gitignored — use system `mvn`)
 - A Clerk application (publishable + secret keys, JWKS URL)
 - An NVIDIA NIM API key ([build.nvidia.com](https://build.nvidia.com)) — free tier works
-- A Railway PostgreSQL URL *(optional — H2 is used if unset)*
+- A PostgreSQL URL, e.g. from Neon
 
 ### 1. Configure environment
 
@@ -206,7 +206,6 @@ npm run dev
 | Frontend            | http://localhost:5173                                    |
 | API                 | http://localhost:8082/api                                |
 | Swagger UI          | http://localhost:8082/api/swagger-ui/index.html          |
-| H2 Console (dev)    | http://localhost:8082/api/h2-console                     |
 | Actuator health     | http://localhost:8082/api/actuator/health                |
 
 ---

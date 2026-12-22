@@ -7,14 +7,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **MoneyMatters** is a full-stack Indian personal finance platform:
 - **Backend**: Spring Boot 3.2 (Java 17), port `8082`, context path `/api`
 - **Frontend**: React 19 + Vite, port `5173`
-- **Database**: H2 in-memory (dev, data lost on restart) / Railway PostgreSQL (prod) — credentials via env vars
+- **Database**: PostgreSQL (Neon) via `SPRING_DATASOURCE_*` env vars; H2 only in tests and the optional `local` profile
 - **Auth**: Clerk (frontend) + Spring Security OAuth2 Resource Server (backend JWT validation)
 
 ## Commands
 
 ### Backend
 ```bash
-# Run (from repo root) — load env vars first if using Railway DB
+# Run (from repo root) — load env vars first (Windows: `.\run-backend.ps1`)
 set -a && source .env && set +a
 mvn spring-boot:run
 
@@ -51,7 +51,6 @@ npm run lint
 - Frontend: `http://localhost:5173`
 - Backend API: `http://localhost:8082/api`
 - Swagger UI: `http://localhost:8082/api/swagger-ui/index.html`
-- H2 Console: `http://localhost:8082/api/h2-console` (JDBC URL: `jdbc:h2:mem:moneymatters-db`, user: `sa`, no password)
 - Health: `http://localhost:8082/api/actuator/health`
 
 ## Architecture
@@ -76,11 +75,12 @@ portfolio/      Stateful CRUD module
   entity/       Holding, Transaction (JPA with composite indexes)
   repository/   HoldingRepository, TransactionRepository
   service/      HoldingServiceImpl, TransactionServiceImpl,
+                PortfolioLedgerService (record/remove/rebuild a holding from its transactions),
                 PortfolioAnalyticsServiceImpl (@Cacheable), StockPriceService (@Cacheable),
                 PriceUpdateService (@Scheduled)
   controller/   HoldingController, TransactionController,
                 PortfolioAnalyticsController, StockPriceController
-  util/         XIRRCalculator (Newton-Raphson solver)
+  util/         LedgerCalculator (FIFO replay), XIRRCalculator (Newton-Raphson, bisection fallback)
 ```
 
 ### Calculator Endpoints (all `POST /api/v1/calculators/...`)
@@ -101,17 +101,20 @@ All portfolio endpoints require a valid Clerk JWT Bearer token. `userId` is extr
 
 - Holdings: `/holdings` (CRUD), `/holdings/user` (list), `/holdings/user/summary`, `/holdings/user/refresh-prices`
 - Transactions: `/transactions` (CRUD), `/transactions/user`, `/transactions/user/symbol/{symbol}` (supports BUY, SELL, DIVIDEND, BONUS, SPLIT)
-- Analytics: `/analytics/user` (XIRR, CAGR, gainers/losers — cached per userId), `/analytics/user/date-range`
+- Analytics: `/analytics/user` (XIRR, CAGR, gainers/losers — cached per userId), `/analytics/user/date-range`, `/analytics/user/history?startDate=` (real daily values)
 - Stock Prices: `/prices/current/{symbol}`, `/prices/details/{symbol}`, `/prices/update/user`
 
 ### Frontend Structure (`frontend/src/`)
-- `App.jsx` — router root; `ProtectedRoute` uses Clerk's `useAuth()`; calls `useAxiosInterceptor()` in `AppLayout` to attach JWT to every request
-- `services/setupAxiosInterceptor.js` — React hook that attaches Clerk `getToken()` as `Authorization: Bearer <token>` on all Axios requests
+- `App.jsx` — router root (pages are lazy-loaded via the `PAGES` map); `ProtectedRoute` uses Clerk's `useAuth()`; calls `useAxiosInterceptor()` in `AppLayout` to attach JWT to every request
+- `services/setupAxiosInterceptor.js` — React hook (`useLayoutEffect`, so it runs before pages fetch) that attaches Clerk `getToken()` as `Authorization: Bearer <token>` on all Axios requests
 - `services/api.js` — centralized Axios service layer; all portfolio API calls are here; no `userId` params (identity comes from JWT)
 - `pages/` — one file per route; calculator pages under `pages/calculators/`
-- `components/` — shared UI: `Sidebar`, `Toast`, `GradientText`; landing page sections under `components/landing/`
+- `components/` — shared UI: `Sidebar`, `Header`, `Modal`, `Pagination`, `Markdown`; `components/calculators/` has the shared calculator layout and `SliderField`; landing page sections under `components/landing/`
+- `hooks/` — `useCalculator` (server is the only source of results, no client fallback), `useAi`, `useSort`, `useToast`
+- `lib/` — `format`, `errors`, `csv`, `charts` (registers Chart.js; every file that draws a chart must import it)
+- Phones: add `stack` to a `data-table` and `data-label` to its cells to get cards; responsive rules are at the end of `index.css`
 - `pages/Register.jsx` — uses Clerk's `<SignUp />` component; no custom form or localStorage
-- `demo/` — "Try Live Demo" mode (no sign-in). Flag in `sessionStorage` (`isDemo()`); `ProtectedRoute` lets demo visitors through; `api.js` swaps in `demoAdapter`, which serves portfolio/transactions/analytics/watchlist/market-search from a seeded sandbox (`demoData.js`) and passes `/calculators/*` to the real backend (public via `SecurityConfig`). Use `useAppUser()` instead of Clerk's `useUser()` for display names. `demoTour.js` is the driver.js walkthrough; its steps use CSS selectors (`.stats-grid`, `#holdings-table`, `#add-holding-btn`, `.calc-grid`, `.mkt-watchlist`…) — keep them in sync when changing those pages. New portfolio endpoints need a matching route in `demoAdapter.js`.
+- `demo/` — "Try Live Demo" mode (no sign-in). Flag in `sessionStorage` (`isDemo()`); `ProtectedRoute` lets demo visitors through; `api.js` swaps in `demoAdapter`, which serves portfolio/transactions/analytics/watchlist/market-search from a seeded sandbox (`demoData.js`) and passes `/calculators/*` to the real backend (public via `SecurityConfig`). Use `useAppUser()` instead of Clerk's `useUser()` for display names. `demoTour.js` is the driver.js walkthrough; its steps use CSS selectors (`.stats-grid`, `#holdings-table`, `#add-holding-btn`, `.calc-grid`, `.mkt-watchlist`…) — keep them in sync when changing those pages. `demoLedger.js` follows the same rules as the backend ledger. New portfolio endpoints need a matching route in `demoAdapter.js`.
 
 ### Key Cross-Cutting Patterns
 
@@ -119,13 +122,13 @@ All portfolio endpoints require a valid Clerk JWT Bearer token. `userId` is extr
 
 **Financial math**: Always use `CalculationUtils` and `FinancialMathService` for monetary calculations. Never use `float`/`double` — all financial values use `BigDecimal` with `RoundingMode.HALF_UP`.
 
-**Caching**: Two Spring caches exist:
-- `portfolioAnalytics` — keyed by `userId`, evicted via `clearAnalyticsCache(userId)` on any holding/transaction mutation
-- `stockPrices` — keyed by symbol; auto-refreshed every 15 min on weekdays 9:15–15:30 IST via `PriceUpdateService`
+**Caching**: Caffeine caches with a lifetime each, all defined in `CacheConfig` and transaction-aware (evicted after commit). `portfolioAnalytics` and `aiPortfolioAnalysis` are keyed by `userId` and evicted on any holding/transaction change; `stockPrices` is refreshed every 15 min on weekdays 9:15–15:30 IST. Never cache nulls or failures.
+
+**Errors**: throw `NotFoundException` (404), `BusinessRuleException` (400), `ConflictException` (409) or `AiUnavailableException` (503); `GlobalExceptionHandler` maps them.
 
 **Stock symbols**: Yahoo Finance format — NSE uses `SYMBOL.NS`, BSE uses `CODE.BO`. The service auto-appends the suffix based on the `exchange` field. See `INDIAN_STOCK_SYMBOLS.md` for reference.
 
-**Transaction side effects**: Recording a transaction mutates the holding (BUY → weighted avg price; SELL → FIFO cost basis; BONUS/SPLIT → qty adjustment). Transaction deletion does **not** reverse these effects (known stub).
+**Transactions are the source of truth**: holdings are rebuilt by replaying them by date (FIFO; BONUS = zero-cost lot; SPLIT quantity = units added; charges count in invested value, not in average price). Deleting a transaction reverses it; a change that makes the history impossible is a 409. Editing a holding's quantity/price only works while a single BUY defines it.
 
 ### Authentication Pattern
 
@@ -135,20 +138,21 @@ All portfolio endpoints require a valid Clerk JWT Bearer token. `userId` is extr
 
 **UserService**: Call `userService.ensureUserExists(clerkUserId, email)` in mutation endpoints to auto-provision the `users` table row on first request.
 
-**Tests**: Integration tests use `SecurityMockMvcRequestPostProcessors.jwt()` from `spring-security-test` to inject a mock JWT — no real JWKS endpoint needed. Unit service tests pass a `TEST_USER` string constant directly to service methods.
+**Tests**: `TestDatabaseConfig` forces every test onto a private H2 database with AI off, whatever the environment says. Integration tests use `SecurityMockMvcRequestPostProcessors.jwt()` from `spring-security-test` to inject a mock JWT — no real JWKS endpoint needed. Unit service tests pass a `TEST_USER` string constant directly to service methods.
 
 **Environment variables** (see `.env.example`):
 - `CLERK_JWK_SET_URI` — Clerk JWKS endpoint (default: `https://classic-quail-60.clerk.accounts.dev/.well-known/jwks.json`)
 - `CLERK_ISSUER_URI` — Clerk issuer (default: `https://classic-quail-60.clerk.accounts.dev`)
 - `CORS_ALLOWED_ORIGINS` — comma-separated allowed origins
-- `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` — PostgreSQL (prod)
+- `SPRING_DATASOURCE_URL` (starts with `jdbc:`), `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` — PostgreSQL
+- `NVIDIA_API_KEY`, optional `NVIDIA_MODEL` — AI
 - `VITE_CLERK_PUBLISHABLE_KEY` — frontend env var for Clerk
 
 ## Known Issues / Gaps
 
-- **Transaction reversal is stubbed** — deleting a transaction does not reverse its effect on the holding
-- **Date-range analytics is broken** — `getPortfolioAnalyticsForDateRange` ignores date params and returns full analytics
-- **Dashboard portfolio-growth chart uses simulated data** — not real historical values
-- **Settings page is unimplemented** — route exists, page is empty
-- **No Flyway/Liquibase** — schema managed by `ddl-auto: update`; data resets on H2 restart
-- **H2 Console only in dev** — H2 console is disabled when connecting to Railway PostgreSQL
+History of fixes, lessons and the deployment guide: `docs/FIXES_AND_LEARNINGS.md`.
+
+- **No Flyway/Liquibase** — schema managed by `ddl-auto: update`
+- **AI rate limit is in memory** — resets on restart, per server
+- **Swagger UI is public**
+- **No Privacy/Terms pages** — needed before a public launch
