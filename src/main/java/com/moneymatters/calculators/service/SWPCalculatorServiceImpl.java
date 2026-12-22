@@ -150,8 +150,9 @@ public class SWPCalculatorServiceImpl implements SWPCalculatorService {
 
             // Ensure withdrawal doesn't exceed corpus
             BigDecimal actualWithdrawal = currentWithdrawal;
-            if (actualWithdrawal.compareTo(corpus) > 0) {
-                actualWithdrawal = corpus;
+            BigDecimal available = corpus.add(investmentReturn);
+            if (actualWithdrawal.compareTo(available) > 0) {
+                actualWithdrawal = available;
             }
 
             // Calculate closing balance
@@ -278,8 +279,8 @@ public class SWPCalculatorServiceImpl implements SWPCalculatorService {
 
         if (withdrawalRate.compareTo(safeWithdrawalRate) > 0) {
             return String.format(
-                "⚠️ RISKY: Your withdrawal rate (%.2f%%) exceeds safe limits (%.2f%%). " +
-                "Consider reducing withdrawals or increasing corpus.",
+                "⚠️ LASTS THE TERM, LITTLE MARGIN: The corpus survives the chosen period, but it is shrinking and your " +
+                "withdrawal rate (%.2f%%) is above the safer limit (%.2f%%). Lower returns could exhaust it early.",
                 withdrawalRate, safeWithdrawalRate
             );
         }

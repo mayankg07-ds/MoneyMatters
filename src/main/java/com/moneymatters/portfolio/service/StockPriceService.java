@@ -2,6 +2,7 @@ package com.moneymatters.portfolio.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -12,62 +13,100 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
+import java.util.TreeMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @Service
 @Slf4j
 public class StockPriceService {
 
-    private static final String YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/%s?range=1d&interval=1d";
+    private static final String YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/%s?";
+    private static final Duration TIMEOUT = Duration.ofSeconds(5);
     private static final String USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36";
     
-    private final HttpClient httpClient = HttpClient.newHttpClient();
+    private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
+    private final ExecutorService executor = Executors.newFixedThreadPool(8, r -> {
+        Thread t = new Thread(r, "stock-prices");
+        t.setDaemon(true);
+        return t;
+    });
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    /**
-     * Get current price for a single stock using Yahoo v8 chart API
-     */
-    @Cacheable(value = "stockPrices", key = "#symbol")
+    @PreDestroy
+    void shutdown() {
+        executor.shutdownNow();
+    }
+
+    /** Current price, cached for a few minutes. Returns null (never cached) if Yahoo has no answer. */
+    @Cacheable(value = "stockPrices", key = "#symbol", unless = "#result == null")
     public BigDecimal getCurrentPrice(String symbol) {
+        return fetchPrice(symbol);
+    }
+
+    /** Live prices for several symbols, fetched in parallel and never from the cache. Failed symbols are left out. */
+    public Map<String, BigDecimal> fetchLivePrices(List<String> symbols) {
+        Map<String, CompletableFuture<BigDecimal>> futures = new LinkedHashMap<>();
+        symbols.forEach(s -> futures.computeIfAbsent(s,
+            k -> CompletableFuture.supplyAsync(() -> fetchPrice(k), executor)));
+
+        Map<String, BigDecimal> prices = new HashMap<>();
+        futures.forEach((symbol, future) -> {
+            BigDecimal price = future.join();
+            if (price != null) prices.put(symbol, price);
+        });
+        log.info("Fetched {} of {} prices", prices.size(), futures.size());
+        return prices;
+    }
+
+    private BigDecimal fetchPrice(String symbol) {
         try {
-            log.info("Fetching current price for: {}", symbol);
-            JsonNode root = fetchYahooData(symbol);
-
-            if (root == null) return null;
-
-            JsonNode meta = root.path("chart").path("result").get(0).path("meta");
-            BigDecimal price = new BigDecimal(meta.path("regularMarketPrice").asText())
-                    .setScale(2, RoundingMode.HALF_UP);
-
-            log.info("Price for {}: {}", symbol, price);
-            return price;
+            JsonNode root = fetchYahooData(symbol, "range=1d&interval=1d");
+            return root == null ? null
+                : toBigDecimal(root.path("chart").path("result").get(0).path("meta"), "regularMarketPrice");
         } catch (Exception e) {
-            log.error("Error fetching price for {}: {}", symbol, e.getMessage());
+            log.warn("Price lookup failed for {}: {}", symbol, e.toString());
             return null;
         }
     }
 
     /**
-     * Get current prices for multiple stocks
+     * Daily closing prices from the given date until today, keyed by date. Yahoo adjusts them for splits
+     * and bonus issues. Empty (never cached) if Yahoo has no data for the symbol.
      */
-    public Map<String, BigDecimal> getCurrentPrices(List<String> symbols) {
-        Map<String, BigDecimal> prices = new HashMap<>();
-
-        for (String symbol : symbols) {
-            try {
-                BigDecimal price = getCurrentPrice(symbol);
-                if (price != null) {
-                    prices.put(symbol, price);
+    @Cacheable(value = "priceHistory", key = "#symbol + ':' + #from", unless = "#result == null || #result.isEmpty()")
+    public NavigableMap<LocalDate, BigDecimal> getDailyCloses(String symbol, LocalDate from) {
+        NavigableMap<LocalDate, BigDecimal> closes = new TreeMap<>();
+        try {
+            JsonNode root = fetchYahooData(symbol, "interval=1d&period1="
+                + from.atStartOfDay(ZoneOffset.UTC).toEpochSecond() + "&period2=" + Instant.now().getEpochSecond());
+            if (root == null) return closes;
+            JsonNode result = root.path("chart").path("result").get(0);
+            JsonNode times = result.path("timestamp");
+            JsonNode values = result.path("indicators").path("quote").path(0).path("close");
+            ZoneOffset offset = ZoneOffset.ofTotalSeconds(result.path("meta").path("gmtoffset").asInt(0));
+            for (int i = 0; i < times.size(); i++) {
+                if (values.path(i).isNumber()) {
+                    closes.put(Instant.ofEpochSecond(times.get(i).asLong()).atOffset(offset).toLocalDate(),
+                        values.get(i).decimalValue().setScale(4, RoundingMode.HALF_UP));
                 }
-            } catch (Exception e) {
-                log.error("Error fetching price for {}: {}", symbol, e.getMessage());
             }
+        } catch (Exception e) {
+            log.warn("Price history lookup failed for {}: {}", symbol, e.toString());
         }
-
-        log.info("Successfully fetched {} / {} prices", prices.size(), symbols.size());
-        return prices;
+        return closes;
     }
 
     /**
@@ -75,7 +114,7 @@ public class StockPriceService {
      */
     public StockDetails getStockDetails(String symbol) {
         try {
-            JsonNode root = fetchYahooData(symbol);
+            JsonNode root = fetchYahooData(symbol, "range=1d&interval=1d");
             if (root == null) return null;
 
             JsonNode result = root.path("chart").path("result").get(0);
@@ -130,12 +169,12 @@ public class StockPriceService {
 
     // ---- Internal helpers ----
 
-    private JsonNode fetchYahooData(String symbol) throws Exception {
-        String url = String.format(YAHOO_CHART_URL, symbol);
-        log.info("Sending request: {}", url);
+    private JsonNode fetchYahooData(String symbol, String query) throws Exception {
+        String url = String.format(YAHOO_CHART_URL, URLEncoder.encode(symbol, StandardCharsets.UTF_8)) + query;
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
+                .timeout(TIMEOUT)
                 .header("User-Agent", USER_AGENT)
                 .GET()
                 .build();
@@ -143,7 +182,7 @@ public class StockPriceService {
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
         if (response.statusCode() != 200) {
-            log.error("Yahoo API returned status {} for {}", response.statusCode(), symbol);
+            log.warn("Yahoo API returned status {} for {}", response.statusCode(), symbol);
             return null;
         }
 

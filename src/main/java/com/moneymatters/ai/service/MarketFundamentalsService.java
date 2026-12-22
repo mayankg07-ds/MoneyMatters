@@ -6,10 +6,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
+import java.net.CookieManager;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -25,23 +28,26 @@ public class MarketFundamentalsService {
     private static final String SUMMARY_URL =
         "https://query1.finance.yahoo.com/v10/finance/quoteSummary/%s"
         + "?modules=price,defaultKeyStatistics,financialData,summaryDetail,assetProfile";
+    private static final String COOKIE_URL = "https://fc.yahoo.com";
+    private static final String CRUMB_URL = "https://query1.finance.yahoo.com/v1/test/getcrumb";
     private static final String USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36";
 
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient http = HttpClient.newBuilder()
-        .connectTimeout(Duration.ofSeconds(10)).build();
+        .cookieHandler(new CookieManager())
+        .connectTimeout(Duration.ofSeconds(5)).build();
+    private volatile String crumb;
 
-    @Cacheable(value = "stockFundamentals", key = "#yahooSymbol")
+    @Cacheable(value = "stockFundamentals", key = "#yahooSymbol", unless = "#result == null || #result.isEmpty()")
     public Map<String, Object> getFundamentals(String yahooSymbol) {
         Map<String, Object> out = new LinkedHashMap<>();
         try {
-            HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(String.format(SUMMARY_URL, yahooSymbol)))
-                .timeout(Duration.ofSeconds(15))
-                .header("User-Agent", USER_AGENT)
-                .GET().build();
-            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> res = requestSummary(yahooSymbol);
+            if (res.statusCode() == 401) {
+                crumb = null; // expired: start a new session and try once more
+                res = requestSummary(yahooSymbol);
+            }
             if (res.statusCode() != 200) {
                 log.warn("Yahoo fundamentals returned {} for {}", res.statusCode(), yahooSymbol);
                 return out;
@@ -62,7 +68,7 @@ public class MarketFundamentalsService {
             put(out, "industry", text(profile, "industry"));
 
             JsonNode stats = data.path("defaultKeyStatistics");
-            put(out, "trailingPE", raw(stats, "trailingPE"));
+            put(out, "trailingPE", raw(data.path("summaryDetail"), "trailingPE"));
             put(out, "priceToBook", raw(stats, "priceToBook"));
             put(out, "beta", raw(stats, "beta"));
             put(out, "earningsGrowth", raw(stats, "earningsQuarterlyGrowth"));
@@ -86,6 +92,28 @@ public class MarketFundamentalsService {
             log.warn("Failed to fetch fundamentals for {}: {}", yahooSymbol, e.getMessage());
         }
         return out;
+    }
+
+    /** Yahoo only answers this endpoint with a session cookie plus a matching "crumb" token. */
+    private HttpResponse<String> requestSummary(String yahooSymbol) throws Exception {
+        String token = crumb;
+        if (token == null) {
+            get(COOKIE_URL);
+            token = get(CRUMB_URL).body();
+            crumb = token;
+        }
+        return get(String.format(SUMMARY_URL, encode(yahooSymbol)) + "&crumb=" + encode(token));
+    }
+
+    private HttpResponse<String> get(String url) throws Exception {
+        return http.send(HttpRequest.newBuilder(URI.create(url))
+            .timeout(Duration.ofSeconds(8))
+            .header("User-Agent", USER_AGENT)
+            .GET().build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     private void put(Map<String, Object> m, String k, Object v) {

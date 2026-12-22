@@ -41,7 +41,7 @@ public class StockPriceServiceTest {
     void testGetMultiplePrices() {
         List<String> symbols = List.of("RELIANCE.NS", "TCS.BO", "INFY.NS", "HDFCBANK.NS");
         
-        Map<String, BigDecimal> prices = stockPriceService.getCurrentPrices(symbols);
+        Map<String, BigDecimal> prices = stockPriceService.fetchLivePrices(symbols);
         
         assertFalse(prices.isEmpty(), "Should fetch at least one price");
         

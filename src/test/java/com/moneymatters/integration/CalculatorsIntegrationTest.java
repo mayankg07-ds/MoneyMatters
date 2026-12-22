@@ -144,8 +144,8 @@ public class CalculatorsIntegrationTest {
         mockMvc.perform(post("/v1/calculators/retirement/plan")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.recommendedMonthlySIP").value(0));
+            .andExpect(status().isBadRequest()) // zeros would look like "you need to save nothing"
+            .andExpect(jsonPath("$.success").value(false));
 
         System.out.println("✅ Retirement Planner Validation: PASSED");
     }
@@ -514,11 +514,11 @@ public class CalculatorsIntegrationTest {
     @Test
     @DisplayName("Integration: Global Error Handling")
     void testGlobalErrorHandling() throws Exception {
-        // Test invalid JSON - returns 500 with error message
+        // Test invalid JSON - a client mistake, so 400
         mockMvc.perform(post("/v1/calculators/sip-stepup/calculate")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{invalid json"))
-            .andExpect(status().isInternalServerError())
+            .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.success").value(false));
 
         // Test missing required fields - returns 400 with validation errors

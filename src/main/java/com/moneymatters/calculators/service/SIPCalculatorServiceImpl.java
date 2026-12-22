@@ -75,22 +75,26 @@ public class SIPCalculatorServiceImpl implements SIPCalculatorService {
             BigDecimal yearMaturityAtFinal = yearMaturityAtYearEnd;
 
             if (remainingYears > 0) {
-                yearMaturityAtFinal = financialMathService.calculateFutureValue(
+                yearMaturityAtFinal = financialMathService.calculateFutureValueMonthly(
                     yearMaturityAtYearEnd,
                     annualReturnPercent,
-                    new BigDecimal(remainingYears)
+                    remainingYears * 12
                 );
             }
 
             totalInvested = totalInvested.add(yearlyContribution);
-            totalMaturityValue = totalMaturityValue.add(yearMaturityAtFinal);
+            // Running portfolio value: last year's balance grown for 12 months, plus this year's SIPs
+            totalMaturityValue = financialMathService.calculateFutureValueMonthly(
+                totalMaturityValue, annualReturnPercent, 12).add(yearMaturityAtYearEnd);
 
             breakdowns.add(new YearlyBreakdown(
                 year,
                 CalculationUtils.format(currentMonthlySIP),
                 CalculationUtils.format(yearlyContribution),
                 CalculationUtils.format(yearMaturityAtYearEnd),
-                CalculationUtils.format(yearMaturityAtFinal)
+                CalculationUtils.format(yearMaturityAtFinal),
+                CalculationUtils.format(totalInvested),
+                CalculationUtils.format(totalMaturityValue)
             ));
 
             chartPoints.add(new ChartPoint(

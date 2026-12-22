@@ -2,6 +2,7 @@ package com.moneymatters.portfolio.dto;
 
 import com.moneymatters.portfolio.entity.Holding;
 import com.moneymatters.portfolio.entity.Transaction;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -35,14 +36,25 @@ public class TransactionRequest {
     private BigDecimal quantity;
 
     @NotNull(message = "Price per unit required")
-    @Positive(message = "Price per unit must be positive")
+    @PositiveOrZero(message = "Price per unit cannot be negative")
     private BigDecimal pricePerUnit;
 
     @PositiveOrZero(message = "Charges cannot be negative")
     private BigDecimal charges;
 
     @NotNull(message = "Transaction date required")
+    @PastOrPresent(message = "Transaction date cannot be in the future")
     private LocalDate transactionDate;
 
+    @Size(max = 500, message = "Notes cannot exceed 500 characters")
     private String notes;
+
+    /** Bonus and split units are received free, so only they may have a zero price. */
+    @JsonIgnore
+    @AssertTrue(message = "Price per unit must be positive")
+    public boolean isPriceValidForType() {
+        return pricePerUnit == null || transactionType == null || pricePerUnit.signum() > 0
+            || transactionType == Transaction.TransactionType.BONUS
+            || transactionType == Transaction.TransactionType.SPLIT;
+    }
 }

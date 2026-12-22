@@ -34,5 +34,6 @@ public class HoldingRequest {
     @Positive(message = "Average buy price must be positive")
     private BigDecimal avgBuyPrice;
 
+    @PastOrPresent(message = "Purchase date cannot be in the future")
     private LocalDate purchaseDate;
 }

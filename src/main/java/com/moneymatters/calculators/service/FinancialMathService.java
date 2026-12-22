@@ -59,6 +59,34 @@ public class FinancialMathService {
         BigDecimal fv = presentValue.multiply(factor);
         return CalculationUtils.format(fv);
     }
+
+    /**
+     * Future value with monthly compounding: FV = PV × (1 + r/12)^months
+     *
+     * SIPs and withdrawals compound monthly, so money that sits next to them must too.
+     * Mixing this with the yearly formula makes totals disagree with standard SIP calculators.
+     */
+    public BigDecimal calculateFutureValueMonthly(
+            BigDecimal presentValue,
+            BigDecimal annualRatePercent,
+            int months) {
+
+        if (!CalculationUtils.isPositive(presentValue) || months < 0) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal monthlyRate = CalculationUtils.percentToDecimal(annualRatePercent)
+            .divide(new BigDecimal(12), SCALE, ROUNDING);
+        return CalculationUtils.format(
+            presentValue.multiply(CalculationUtils.power(BigDecimal.ONE.add(monthlyRate), months)));
+    }
+
+    /** Growth of 1 rupee over 12 months of monthly compounding: (1 + r/12)^12 */
+    public BigDecimal calculateAnnualGrowthFactor(BigDecimal annualRatePercent) {
+        BigDecimal monthlyRate = CalculationUtils.percentToDecimal(annualRatePercent)
+            .divide(new BigDecimal(12), SCALE, ROUNDING);
+        return CalculationUtils.power(BigDecimal.ONE.add(monthlyRate), 12);
+    }
+
     // ==================== PRESENT VALUE ====================
 
     /**

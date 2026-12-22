@@ -1,10 +1,13 @@
 package com.moneymatters.portfolio.service;
 
+import com.moneymatters.common.exception.ConflictException;
+import com.moneymatters.common.exception.NotFoundException;
 import com.moneymatters.portfolio.dto.HoldingRequest;
 import com.moneymatters.portfolio.dto.HoldingResponse;
 import com.moneymatters.portfolio.dto.PortfolioSummaryResponse;
 import com.moneymatters.portfolio.entity.Holding;
 import com.moneymatters.portfolio.entity.Transaction;
+import com.moneymatters.portfolio.entity.Transaction.TransactionType;
 import com.moneymatters.portfolio.repository.HoldingRepository;
 import com.moneymatters.portfolio.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -32,131 +34,122 @@ public class HoldingServiceImpl implements HoldingService {
     private final StockPriceService stockPriceService;
     private final TransactionRepository transactionRepository;
     private final PortfolioAnalyticsService portfolioAnalyticsService;
+    private final PortfolioLedgerService ledgerService;
 
     @Override
     @Transactional
     public HoldingResponse createHolding(String clerkUserId, HoldingRequest request) {
-        log.info("Creating holding for user {}: {}", clerkUserId, request.getAssetSymbol());
-
-        if (holdingRepository.existsByClerkUserIdAndAssetSymbol(clerkUserId, request.getAssetSymbol())) {
-            throw new RuntimeException("Holding already exists for this symbol. Use update instead.");
+        String symbol = TransactionServiceImpl.normalizeSymbol(request.getAssetSymbol());
+        if (holdingRepository.findByClerkUserIdAndAssetSymbol(clerkUserId, symbol)
+                .filter(Holding::isActive).isPresent()) {
+            throw new ConflictException("You already hold " + symbol + ". Record a BUY transaction to add more.");
         }
 
-        Holding holding = new Holding();
-        holding.setClerkUserId(clerkUserId);
-        holding.setAssetType(request.getAssetType());
-        holding.setAssetName(request.getAssetName());
-        holding.setAssetSymbol(request.getAssetSymbol());
-        holding.setExchange(request.getExchange());
-        holding.setQuantity(request.getQuantity());
-        holding.setAvgBuyPrice(request.getAvgBuyPrice());
-
-        BigDecimal totalInvested = request.getQuantity()
-            .multiply(request.getAvgBuyPrice())
-            .setScale(2, RoundingMode.HALF_UP);
-        holding.setTotalInvested(totalInvested);
-
-        holding.setPurchaseDate(request.getPurchaseDate() != null ?
-            request.getPurchaseDate() : LocalDate.now());
-
-        String yahooSymbol = stockPriceService.toYahooSymbol(
-            request.getAssetSymbol(),
-            request.getExchange()
-        );
-
-        BigDecimal currentPrice = stockPriceService.getCurrentPrice(yahooSymbol);
-        if (currentPrice == null) {
-            currentPrice = request.getAvgBuyPrice();
-            log.warn("Could not fetch current price for {}. Using buy price.", request.getAssetSymbol());
-        }
-
-        calculateHoldingValues(holding, currentPrice);
-
-        Holding saved = holdingRepository.save(holding);
-        log.info("Holding created with ID: {}", saved.getId());
-
-        Transaction initialTransaction = Transaction.builder()
+        // A holding is just the result of its transactions, so creating one means recording the first BUY
+        BigDecimal total = request.getQuantity().multiply(request.getAvgBuyPrice()).setScale(2, RoundingMode.HALF_UP);
+        ledgerService.record(Transaction.builder()
             .clerkUserId(clerkUserId)
-            .holdingId(saved.getId())
-            .transactionType(Transaction.TransactionType.BUY)
+            .transactionType(TransactionType.BUY)
             .assetType(request.getAssetType())
-            .assetName(request.getAssetName())
-            .assetSymbol(request.getAssetSymbol())
+            .assetName(request.getAssetName().trim())
+            .assetSymbol(symbol)
             .quantity(request.getQuantity())
             .pricePerUnit(request.getAvgBuyPrice())
-            .totalAmount(totalInvested)
+            .totalAmount(total)
             .charges(BigDecimal.ZERO)
-            .netAmount(totalInvested)
-            .transactionDate(holding.getPurchaseDate())
+            .netAmount(total)
+            .transactionDate(request.getPurchaseDate() != null ? request.getPurchaseDate() : LocalDate.now())
             .notes("Initial holding creation")
-            .build();
-        transactionRepository.save(initialTransaction);
+            .build(), request.getExchange());
 
-        portfolioAnalyticsService.clearAnalyticsCache(clerkUserId);
-
-        return HoldingResponse.fromEntity(saved);
+        return HoldingResponse.fromEntity(holdingRepository
+            .findByClerkUserIdAndAssetSymbol(clerkUserId, symbol).orElseThrow());
     }
 
     @Override
     @Transactional
-    public HoldingResponse updateHolding(Long id, HoldingRequest request) {
-        log.info("Updating holding ID: {}", id);
+    public HoldingResponse updateHolding(String clerkUserId, Long id, HoldingRequest request) {
+        Holding holding = findOwned(clerkUserId, id);
+        List<Transaction> ledger = transactionRepository
+            .findByClerkUserIdAndAssetSymbol(clerkUserId, holding.getAssetSymbol());
 
-        Holding holding = holdingRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Holding not found with ID: " + id));
+        LocalDate purchaseDate = request.getPurchaseDate() != null
+            ? request.getPurchaseDate() : holding.getPurchaseDate();
+        boolean positionChanged = holding.getQuantity().compareTo(request.getQuantity()) != 0
+            || holding.getAvgBuyPrice().compareTo(request.getAvgBuyPrice()) != 0
+            || !purchaseDate.equals(holding.getPurchaseDate());
+        if (positionChanged) {
+            correctOpeningBuy(ledger, request, purchaseDate);
+        }
 
-        holding.setQuantity(request.getQuantity());
-        holding.setAvgBuyPrice(request.getAvgBuyPrice());
+        String symbol = TransactionServiceImpl.normalizeSymbol(request.getAssetSymbol());
+        boolean listingChanged = !symbol.equals(holding.getAssetSymbol())
+            || !request.getExchange().equals(holding.getExchange());
+        if (!symbol.equals(holding.getAssetSymbol())
+                && (holdingRepository.existsByClerkUserIdAndAssetSymbol(clerkUserId, symbol)
+                    || !transactionRepository.findByClerkUserIdAndAssetSymbol(clerkUserId, symbol).isEmpty())) {
+            throw new ConflictException("You already have transactions for " + symbol);
+        }
 
-        BigDecimal totalInvested = request.getQuantity()
-            .multiply(request.getAvgBuyPrice())
-            .setScale(2, RoundingMode.HALF_UP);
-        holding.setTotalInvested(totalInvested);
+        ledger.forEach(t -> {
+            t.setAssetSymbol(symbol);
+            t.setAssetName(request.getAssetName().trim());
+            t.setAssetType(request.getAssetType());
+        });
+        holding.setAssetSymbol(symbol);
+        holding.setAssetName(request.getAssetName().trim());
+        holding.setAssetType(request.getAssetType());
+        holding.setExchange(request.getExchange());
+        if (listingChanged) {
+            holding.setCurrentPrice(null); // a different listing: look its price up again
+        }
+        ledgerService.rebuild(holding);
+        return HoldingResponse.fromEntity(holding);
+    }
 
-        calculateHoldingValues(holding, holding.getCurrentPrice());
-
-        Holding updated = holdingRepository.save(holding);
-        log.info("Holding updated: {}", id);
-
-        portfolioAnalyticsService.clearAnalyticsCache(holding.getClerkUserId());
-
-        return HoldingResponse.fromEntity(updated);
+    /**
+     * Quantity, price and date can be typed over only while one BUY defines them. With more history
+     * there is no single right way to spread the change, so the user must edit the transactions.
+     */
+    private void correctOpeningBuy(List<Transaction> ledger, HoldingRequest request, LocalDate purchaseDate) {
+        List<Transaction> trades = ledger.stream()
+            .filter(t -> t.getTransactionType() != TransactionType.DIVIDEND).toList();
+        if (trades.size() != 1) {
+            throw new ConflictException("Quantity, price and date come from this holding's " + trades.size()
+                + " transactions. Add or delete a transaction to change them.");
+        }
+        Transaction buy = trades.get(0);
+        BigDecimal total = request.getQuantity().multiply(request.getAvgBuyPrice()).setScale(2, RoundingMode.HALF_UP);
+        buy.setQuantity(request.getQuantity());
+        buy.setPricePerUnit(request.getAvgBuyPrice());
+        buy.setTotalAmount(total);
+        buy.setNetAmount(buy.getCharges() != null ? total.add(buy.getCharges()) : total);
+        buy.setTransactionDate(purchaseDate);
     }
 
     @Override
     @Transactional
-    public void deleteHolding(Long id) {
-        log.info("Deleting holding ID: {}", id);
-
-        Holding holding = holdingRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Holding not found with ID: " + id));
-
-        String clerkUserId = holding.getClerkUserId();
-        holdingRepository.deleteById(id);
-        log.info("Holding deleted: {}", id);
-
+    public void deleteHolding(String clerkUserId, Long id) {
+        Holding holding = findOwned(clerkUserId, id);
+        transactionRepository.deleteAll(transactionRepository
+            .findByClerkUserIdAndAssetSymbol(clerkUserId, holding.getAssetSymbol()));
+        holdingRepository.delete(holding);
         portfolioAnalyticsService.clearAnalyticsCache(clerkUserId);
+        log.info("Deleted holding {} and its transactions", id);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public HoldingResponse getHoldingById(Long id) {
-        Holding holding = holdingRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Holding not found with ID: " + id));
-
-        return HoldingResponse.fromEntity(holding);
+    public HoldingResponse getHoldingById(String clerkUserId, Long id) {
+        return HoldingResponse.fromEntity(findOwned(clerkUserId, id));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<HoldingResponse> getAllHoldingsForUser(String clerkUserId) {
-        log.info("Fetching all holdings for user: {}", clerkUserId);
-
-        List<Holding> holdings = holdingRepository.findByClerkUserId(clerkUserId);
-
-        return holdings.stream()
+        return holdingRepository.findActiveHoldingsByClerkUserId(clerkUserId).stream()
             .map(HoldingResponse::fromEntity)
-            .collect(Collectors.toList());
+            .toList();
     }
 
     @Override
@@ -247,87 +240,40 @@ public class HoldingServiceImpl implements HoldingService {
 
     @Override
     @Transactional
-    public void refreshHoldingPrice(Long holdingId) {
-        log.info("Refreshing price for holding: {}", holdingId);
-
-        Holding holding = holdingRepository.findById(holdingId)
-            .orElseThrow(() -> new RuntimeException("Holding not found with ID: " + holdingId));
-
-        String yahooSymbol = stockPriceService.toYahooSymbol(
-            holding.getAssetSymbol(),
-            holding.getExchange()
-        );
-
-        BigDecimal currentPrice = stockPriceService.getCurrentPrice(yahooSymbol);
-
-        if (currentPrice != null) {
-            calculateHoldingValues(holding, currentPrice);
-            holdingRepository.save(holding);
-            log.info("Price refreshed for holding {}: {}", holdingId, currentPrice);
-
-            portfolioAnalyticsService.clearAnalyticsCache(holding.getClerkUserId());
-        } else {
-            log.warn("Could not refresh price for holding: {}", holdingId);
-        }
+    public void refreshHoldingPrice(String clerkUserId, Long holdingId) {
+        refreshPrices(clerkUserId, List.of(findOwned(clerkUserId, holdingId)));
     }
 
     @Override
     @Transactional
     public void refreshAllHoldingPrices(String clerkUserId) {
-        log.info("Refreshing all holding prices for user: {}", clerkUserId);
-
-        List<Holding> holdings = holdingRepository.findActiveHoldingsByClerkUserId(clerkUserId);
-
-        if (holdings.isEmpty()) {
-            log.info("No holdings to refresh for user: {}", clerkUserId);
-            return;
-        }
-
-        List<String> yahooSymbols = holdings.stream()
-            .map(h -> stockPriceService.toYahooSymbol(h.getAssetSymbol(), h.getExchange()))
-            .collect(Collectors.toList());
-
-        Map<String, BigDecimal> prices = stockPriceService.getCurrentPrices(yahooSymbols);
-
-        for (Holding holding : holdings) {
-            String yahooSymbol = stockPriceService.toYahooSymbol(
-                holding.getAssetSymbol(),
-                holding.getExchange()
-            );
-
-            BigDecimal currentPrice = prices.get(yahooSymbol);
-            if (currentPrice != null) {
-                calculateHoldingValues(holding, currentPrice);
-            }
-        }
-
-        holdingRepository.saveAll(holdings);
-        log.info("Refreshed prices for {} holdings", holdings.size());
-
-        portfolioAnalyticsService.clearAnalyticsCache(clerkUserId);
+        refreshPrices(clerkUserId, holdingRepository.findActiveHoldingsByClerkUserId(clerkUserId));
     }
 
-    private void calculateHoldingValues(Holding holding, BigDecimal currentPrice) {
-        holding.setCurrentPrice(currentPrice);
-
-        BigDecimal currentValue = currentPrice
-            .multiply(holding.getQuantity())
-            .setScale(2, RoundingMode.HALF_UP);
-        holding.setCurrentValue(currentValue);
-
-        BigDecimal unrealizedGain = currentValue
-            .subtract(holding.getTotalInvested())
-            .setScale(2, RoundingMode.HALF_UP);
-        holding.setUnrealizedGain(unrealizedGain);
-
-        BigDecimal unrealizedGainPercent = BigDecimal.ZERO;
-        if (holding.getTotalInvested().compareTo(BigDecimal.ZERO) > 0) {
-            unrealizedGainPercent = unrealizedGain
-                .multiply(new BigDecimal(100))
-                .divide(holding.getTotalInvested(), 4, RoundingMode.HALF_UP);
+    private void refreshPrices(String clerkUserId, List<Holding> holdings) {
+        if (holdings.isEmpty()) return;
+        // Always a live lookup: the user pressed "refresh", so the 5-minute price cache must not answer
+        Map<String, BigDecimal> prices = stockPriceService.fetchLivePrices(
+            holdings.stream().map(this::yahooSymbol).distinct().toList());
+        int updated = 0;
+        for (Holding holding : holdings) {
+            BigDecimal price = prices.get(yahooSymbol(holding));
+            if (price != null) {
+                holding.applyPrice(price);
+                updated++;
+            }
         }
-        holding.setUnrealizedGainPercent(unrealizedGainPercent);
+        holdingRepository.saveAll(holdings);
+        portfolioAnalyticsService.clearAnalyticsAfterPriceChange(clerkUserId);
+        log.info("Refreshed {} of {} holding prices", updated, holdings.size());
+    }
 
-        holding.setLastUpdated(LocalDateTime.now());
+    private String yahooSymbol(Holding holding) {
+        return stockPriceService.toYahooSymbol(holding.getAssetSymbol(), holding.getExchange());
+    }
+
+    private Holding findOwned(String clerkUserId, Long id) {
+        return holdingRepository.findByIdAndClerkUserId(id, clerkUserId)
+            .orElseThrow(() -> new NotFoundException("Holding not found: " + id));
     }
 }

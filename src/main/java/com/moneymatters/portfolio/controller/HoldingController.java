@@ -50,7 +50,7 @@ public class HoldingController {
         userService.ensureUserExists(jwt.getSubject(), jwt.getClaimAsString("email"));
         log.info("Updating holding {}", id);
 
-        HoldingResponse response = holdingService.updateHolding(id, request);
+        HoldingResponse response = holdingService.updateHolding(jwt.getSubject(), id, request);
 
         return ResponseEntity.ok(new ApiResponse<>(true, response, "Holding updated successfully"));
     }
@@ -63,7 +63,7 @@ public class HoldingController {
         userService.ensureUserExists(jwt.getSubject(), jwt.getClaimAsString("email"));
         log.info("Deleting holding {}", id);
 
-        holdingService.deleteHolding(id);
+        holdingService.deleteHolding(jwt.getSubject(), id);
 
         return ResponseEntity.ok(new ApiResponse<>(true, null, "Holding deleted successfully"));
     }
@@ -75,7 +75,7 @@ public class HoldingController {
 
         userService.ensureUserExists(jwt.getSubject(), jwt.getClaimAsString("email"));
 
-        HoldingResponse response = holdingService.getHoldingById(id);
+        HoldingResponse response = holdingService.getHoldingById(jwt.getSubject(), id);
 
         return ResponseEntity.ok(new ApiResponse<>(true, response, "Holding retrieved successfully"));
     }
@@ -116,7 +116,7 @@ public class HoldingController {
         userService.ensureUserExists(jwt.getSubject(), jwt.getClaimAsString("email"));
         log.info("Refreshing price for holding {}", id);
 
-        holdingService.refreshHoldingPrice(id);
+        holdingService.refreshHoldingPrice(jwt.getSubject(), id);
 
         return ResponseEntity.ok(new ApiResponse<>(true, null, "Price refreshed successfully"));
     }

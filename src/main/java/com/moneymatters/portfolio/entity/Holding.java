@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -79,6 +80,17 @@ public class Holding {
 
     @Column
     private LocalDateTime createdAt;
+
+    /** Sets the market price and recomputes value and unrealised gain from it. */
+    public void applyPrice(BigDecimal price) {
+        currentPrice = price;
+        currentValue = price.multiply(quantity).setScale(2, RoundingMode.HALF_UP);
+        unrealizedGain = currentValue.subtract(totalInvested).setScale(2, RoundingMode.HALF_UP);
+        unrealizedGainPercent = totalInvested.signum() > 0
+            ? unrealizedGain.multiply(new BigDecimal(100)).divide(totalInvested, 4, RoundingMode.HALF_UP)
+            : BigDecimal.ZERO;
+        lastUpdated = LocalDateTime.now();
+    }
 
     @PrePersist
     protected void onCreate() {

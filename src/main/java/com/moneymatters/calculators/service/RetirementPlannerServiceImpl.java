@@ -35,7 +35,6 @@ public class RetirementPlannerServiceImpl implements RetirementPlannerService {
         // Continue with calculation...
         int yearsToRetirement = request.getRetirementAge() - request.getCurrentAge();
         int yearsInRetirement = request.getLifeExpectancy() - request.getRetirementAge();
-        int monthsInRetirement = yearsInRetirement * 12;
 
         // Monthly expense at retirement (inflated)
         BigDecimal inflatedMonthlyExpense = financialMathService.adjustForInflation(
@@ -46,21 +45,18 @@ public class RetirementPlannerServiceImpl implements RetirementPlannerService {
         BigDecimal inflatedAnnualExpense = inflatedMonthlyExpense
             .multiply(new BigDecimal(12));
 
-        // Corpus needed to withdraw inflatedMonthlyExpense for yearsInRetirement
-        BigDecimal requiredCorpus = BigDecimal.ZERO;
-        if (yearsInRetirement > 0) {
-            requiredCorpus = financialMathService.calculatePresentValueAnnuity(
-                inflatedMonthlyExpense,
-                request.getExpectedReturnPostRetirementPercent(),
-                monthsInRetirement
-            );
-        }
+        BigDecimal requiredCorpus = calculateRequiredCorpus(
+            inflatedMonthlyExpense,
+            request.getExpectedInflationPercent(),
+            request.getExpectedReturnPostRetirementPercent(),
+            yearsInRetirement
+        );
 
         // Existing corpus grown till retirement
-        BigDecimal projectedExistingCorpus = financialMathService.calculateFutureValue(
+        BigDecimal projectedExistingCorpus = financialMathService.calculateFutureValueMonthly(
             request.getExistingCorpus(),
             request.getExpectedReturnPreRetirementPercent(),
-            new BigDecimal(yearsToRetirement)
+            yearsToRetirement * 12
         );
 
         // Shortfall
@@ -100,6 +96,7 @@ public class RetirementPlannerServiceImpl implements RetirementPlannerService {
                 yearsInRetirement,
                 requiredCorpus,
                 inflatedMonthlyExpense,
+                request.getExpectedInflationPercent(),
                 request.getExpectedReturnPostRetirementPercent()
             );
 
@@ -162,34 +159,47 @@ public class RetirementPlannerServiceImpl implements RetirementPlannerService {
         return CalculationUtils.format(monthlySIP);
     }
 
+    /**
+     * Corpus that pays the expenses until life expectancy. Expenses keep rising with inflation after
+     * retirement, so each year is priced on its own and discounted back to the retirement date.
+     * Working backwards does both at once: need(year) = need(next year) discounted 12 months + this year's expenses.
+     */
+    private BigDecimal calculateRequiredCorpus(
+        BigDecimal firstMonthlyExpense, BigDecimal inflationPercent,
+        BigDecimal annualReturnPercent, int years) {
+
+        BigDecimal twelveMonthGrowth = financialMathService.calculateAnnualGrowthFactor(annualReturnPercent);
+        BigDecimal corpus = BigDecimal.ZERO;
+        for (int year = years - 1; year >= 0; year--) {
+            BigDecimal monthlyExpense = financialMathService.adjustForInflation(
+                firstMonthlyExpense, inflationPercent, year);
+            corpus = CalculationUtils.safeDivide(corpus, twelveMonthGrowth)
+                .add(financialMathService.calculatePresentValueAnnuity(monthlyExpense, annualReturnPercent, 12));
+        }
+        return corpus;
+    }
+
     private List<YearlyRetirementProjection> generatePreRetirementProjections(
         int startAge, int years, BigDecimal startingCorpus,
         BigDecimal monthlySIP, BigDecimal annualReturnPercent) {
 
         List<YearlyRetirementProjection> projections = new ArrayList<>();
         BigDecimal corpus = startingCorpus;
-        BigDecimal returnRate = CalculationUtils.percentToDecimal(annualReturnPercent);
+        BigDecimal yearlySIP = monthlySIP.multiply(new BigDecimal(12));
 
         for (int year = 1; year <= years; year++) {
-            int age = startAge + year;
             BigDecimal corpusAtStart = corpus;
-
-            // Annual SIP contribution
-            BigDecimal sipContribution = monthlySIP.multiply(new BigDecimal(12));
-
-            // Investment return
-            BigDecimal investmentReturn = corpus.multiply(returnRate);
-
-            // Corpus at end
-            corpus = corpus.add(sipContribution).add(investmentReturn);
+            // Same monthly compounding as the recommended SIP, so the last year lands on the target corpus
+            corpus = financialMathService.calculateFutureValueMonthly(corpusAtStart, annualReturnPercent, 12)
+                .add(financialMathService.calculateAnnuityFutureValue(monthlySIP, annualReturnPercent, 12));
 
             projections.add(new YearlyRetirementProjection(
                 year,
-                age,
+                startAge + year,
                 CalculationUtils.format(corpusAtStart),
-                CalculationUtils.format(sipContribution),
+                CalculationUtils.format(yearlySIP),
                 BigDecimal.ZERO, // No withdrawals yet
-                CalculationUtils.format(investmentReturn),
+                CalculationUtils.format(corpus.subtract(corpusAtStart).subtract(yearlySIP)),
                 CalculationUtils.format(corpus)
             ));
         }
@@ -198,36 +208,29 @@ public class RetirementPlannerServiceImpl implements RetirementPlannerService {
     }
 
     private List<YearlyRetirementProjection> generatePostRetirementProjections(
-        int retirementAge, int years, BigDecimal startingCorpus,
-        BigDecimal monthlyWithdrawal, BigDecimal annualReturnPercent) {
+        int retirementAge, int years, BigDecimal startingCorpus, BigDecimal firstMonthlyExpense,
+        BigDecimal inflationPercent, BigDecimal annualReturnPercent) {
 
         List<YearlyRetirementProjection> projections = new ArrayList<>();
         BigDecimal corpus = startingCorpus;
-        BigDecimal returnRate = CalculationUtils.percentToDecimal(annualReturnPercent);
-        BigDecimal annualWithdrawal = monthlyWithdrawal.multiply(new BigDecimal(12));
 
         for (int year = 1; year <= years; year++) {
-            int age = retirementAge + year;
             BigDecimal corpusAtStart = corpus;
+            BigDecimal monthlyExpense = financialMathService.adjustForInflation(
+                firstMonthlyExpense, inflationPercent, year - 1);
+            BigDecimal yearlyWithdrawal = monthlyExpense.multiply(new BigDecimal(12));
 
-            // Investment return
-            BigDecimal investmentReturn = corpus.multiply(returnRate);
-
-            // Withdrawals
-            corpus = corpus.add(investmentReturn).subtract(annualWithdrawal);
-
-            // Ensure corpus doesn't go negative
-            if (corpus.compareTo(BigDecimal.ZERO) < 0) {
-                corpus = BigDecimal.ZERO;
-            }
+            corpus = financialMathService.calculateFutureValueMonthly(corpusAtStart, annualReturnPercent, 12)
+                .subtract(financialMathService.calculateAnnuityFutureValue(monthlyExpense, annualReturnPercent, 12))
+                .max(BigDecimal.ZERO);
 
             projections.add(new YearlyRetirementProjection(
                 year,
-                age,
+                retirementAge + year,
                 CalculationUtils.format(corpusAtStart),
                 BigDecimal.ZERO, // No SIP contributions
-                CalculationUtils.format(annualWithdrawal),
-                CalculationUtils.format(investmentReturn),
+                CalculationUtils.format(yearlyWithdrawal),
+                CalculationUtils.format(corpus.subtract(corpusAtStart).add(yearlyWithdrawal)),
                 CalculationUtils.format(corpus)
             ));
         }

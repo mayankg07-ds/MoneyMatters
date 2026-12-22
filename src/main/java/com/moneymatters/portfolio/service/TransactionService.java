@@ -9,18 +9,19 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface TransactionService {
-    
+
     TransactionResponse recordTransaction(String clerkUserId, TransactionRequest request);
-    
-    List<TransactionResponse> getUserTransactions(String userId);
-    
-    List<TransactionResponse> getTransactionsBySymbol(String userId, String assetSymbol);
-    
+
+    List<TransactionResponse> getUserTransactions(String clerkUserId);
+
+    List<TransactionResponse> getTransactionsBySymbol(String clerkUserId, String assetSymbol);
+
     List<TransactionResponse> getTransactionsByDateRange(
-        String userId, LocalDate startDate, LocalDate endDate);
-    
-    FIFOCalculationResult calculateFIFOGain(String userId, String assetSymbol, 
+        String clerkUserId, LocalDate startDate, LocalDate endDate);
+
+    FIFOCalculationResult calculateFIFOGain(String clerkUserId, String assetSymbol,
         BigDecimal quantityToSell, BigDecimal salePrice);
-    
-    void deleteTransaction(Long transactionId);
+
+    /** Deletes the transaction and reverses its effect on the holding. */
+    void deleteTransaction(String clerkUserId, Long transactionId);
 }

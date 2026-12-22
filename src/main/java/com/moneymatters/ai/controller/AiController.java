@@ -9,6 +9,7 @@ import com.moneymatters.ai.service.NemotronService;
 import com.moneymatters.ai.service.PromptBuilder;
 import com.moneymatters.common.dto.ApiResponse;
 import com.moneymatters.user.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,6 +17,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.function.Supplier;
 
 @RestController
 @RequestMapping("/v1/ai")
@@ -31,13 +33,11 @@ public class AiController {
     @PostMapping("/explain-calculator")
     public ResponseEntity<ApiResponse<ExplainResponse>> explainCalculator(
             @AuthenticationPrincipal Jwt jwt,
-            @RequestBody ExplainRequest req) {
+            @Valid @RequestBody ExplainRequest req) {
         String userId = jwt.getSubject();
-        rateLimiter.checkAndConsume(userId);
-
         String system = prompts.calculatorSystem();
         String user = prompts.buildCalculatorPrompt(req.getType(), req.getInputs(), req.getResult());
-        String explanation = nemotron.chat(system, user);
+        String explanation = withinQuota(userId, () -> nemotron.chat(system, user));
 
         return ResponseEntity.ok(new ApiResponse<>(true,
             new ExplainResponse(explanation, rateLimiter.remaining(userId)),
@@ -50,9 +50,9 @@ public class AiController {
         String userId = jwt.getSubject();
         String email = jwt.getClaimAsString("email");
         userService.ensureUserExists(userId, email);
-        rateLimiter.checkAndConsume(userId);
 
-        String analysis = portfolioAi.analyse(userId);
+        String analysis = portfolioAi.cachedAnalysis(userId)
+            .orElseGet(() -> withinQuota(userId, () -> portfolioAi.analyse(userId)));
         return ResponseEntity.ok(new ApiResponse<>(true,
             new ExplainResponse(analysis, rateLimiter.remaining(userId)),
             "OK"));
@@ -61,13 +61,11 @@ public class AiController {
     @PostMapping("/followup")
     public ResponseEntity<ApiResponse<ExplainResponse>> followup(
             @AuthenticationPrincipal Jwt jwt,
-            @RequestBody FollowupRequest req) {
+            @Valid @RequestBody FollowupRequest req) {
         String userId = jwt.getSubject();
-        rateLimiter.checkAndConsume(userId);
-
         String system = prompts.followupSystem(req.getTopic());
         String user = prompts.buildFollowupPrompt(req.getContext(), req.getQuestion());
-        String answer = nemotron.chat(system, user);
+        String answer = withinQuota(userId, () -> nemotron.chat(system, user));
 
         return ResponseEntity.ok(new ApiResponse<>(true,
             new ExplainResponse(answer, rateLimiter.remaining(userId)),
@@ -79,5 +77,16 @@ public class AiController {
         return ResponseEntity.ok(new ApiResponse<>(true,
             Map.of("remaining", rateLimiter.remaining(jwt.getSubject())),
             "OK"));
+    }
+
+    /** Counts the call against the hourly quota, and gives it back if there was no answer. */
+    private String withinQuota(String userId, Supplier<String> call) {
+        rateLimiter.checkAndConsume(userId);
+        try {
+            return call.get();
+        } catch (RuntimeException e) {
+            rateLimiter.refund(userId);
+            throw e;
+        }
     }
 }

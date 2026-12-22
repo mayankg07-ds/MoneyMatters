@@ -1,7 +1,7 @@
 package com.moneymatters.portfolio.controller;
 
 import com.moneymatters.common.dto.ApiResponse;
-import com.moneymatters.portfolio.service.PriceUpdateService;
+import com.moneymatters.portfolio.service.HoldingService;
 import com.moneymatters.portfolio.service.StockPriceService;
 import com.moneymatters.user.UserService;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +21,7 @@ import java.util.Map;
 public class StockPriceController {
 
     private final StockPriceService stockPriceService;
-    private final PriceUpdateService priceUpdateService;
+    private final HoldingService holdingService;
     private final UserService userService;
 
     @GetMapping("/current/{symbol}")
@@ -72,7 +72,7 @@ public class StockPriceController {
 
         userService.ensureUserExists(jwt.getSubject(), jwt.getClaimAsString("email"));
 
-        priceUpdateService.updateHoldingPrice(holdingId);
+        holdingService.refreshHoldingPrice(jwt.getSubject(), holdingId);
 
         return ResponseEntity.ok(new ApiResponse<>(true, null,
             "Holding price updated successfully"));
@@ -85,7 +85,7 @@ public class StockPriceController {
         String clerkUserId = jwt.getSubject();
         userService.ensureUserExists(clerkUserId, jwt.getClaimAsString("email"));
 
-        priceUpdateService.updateAllHoldingsForUser(clerkUserId);
+        holdingService.refreshAllHoldingPrices(clerkUserId);
 
         return ResponseEntity.ok(new ApiResponse<>(true, null,
             "All holdings updated successfully for user"));

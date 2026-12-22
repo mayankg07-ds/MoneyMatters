@@ -2,12 +2,14 @@ package com.moneymatters.portfolio.dto;
 
 import com.moneymatters.portfolio.entity.Holding;
 import com.moneymatters.portfolio.entity.Transaction;
+import com.moneymatters.portfolio.util.LedgerCalculator.Disposal;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Map;
 
 @Data
 @NoArgsConstructor
@@ -33,6 +35,17 @@ public class TransactionResponse {
     // For SELL transactions - realized gain/loss
     private BigDecimal realizedGain;
     private BigDecimal realizedGainPercent;
+
+    /** A transaction plus its realised gain, if it is a SELL that the ledger has matched. */
+    public static TransactionResponse fromEntity(Transaction transaction, Map<Long, Disposal> disposalsById) {
+        TransactionResponse response = fromEntity(transaction);
+        Disposal disposal = disposalsById.get(transaction.getId());
+        if (disposal != null) {
+            response.setRealizedGain(disposal.gain());
+            response.setRealizedGainPercent(disposal.gainPercent());
+        }
+        return response;
+    }
 
     public static TransactionResponse fromEntity(Transaction transaction) {
         return new TransactionResponse(

@@ -2,6 +2,7 @@ package com.moneymatters.calculators.service;
 
 import com.moneymatters.calculators.dto.SIPStepupRequest;
 import com.moneymatters.calculators.dto.SIPStepupResponse;
+import com.moneymatters.calculators.dto.YearlyBreakdown;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -66,6 +67,21 @@ public class SIPCalculatorServiceTest {
 
         // Maturity should be between 6L and 9L roughly (depending on compounding)
         assertTrue(response.getMaturityValue().compareTo(new BigDecimal("600000")) > 0);
+    }
+
+    @Test
+    void matchesTheStandardMonthlySipFormula() {
+        // 10,000 a month at 12% for 10 years = 10000 x (1.01^120 - 1) / 0.01 = 23,00,387
+        SIPStepupResponse flat = service.calculateStepupSIP(new SIPStepupRequest(
+            new BigDecimal("10000"), new BigDecimal("12"), 10, BigDecimal.ZERO));
+        assertEquals(2300387, flat.getMaturityValue().doubleValue(), 1);
+
+        SIPStepupResponse stepUp = service.calculateStepupSIP(new SIPStepupRequest(
+            new BigDecimal("10000"), new BigDecimal("12"), 10, new BigDecimal("10")));
+        assertEquals(3340917, stepUp.getMaturityValue().doubleValue(), 2);
+        YearlyBreakdown last = stepUp.getYearlyBreakdown().get(9);
+        assertEquals(stepUp.getMaturityValue(), last.getCumulativeValue());
+        assertEquals(stepUp.getTotalInvested(), last.getCumulativeInvested());
     }
 
     @Test

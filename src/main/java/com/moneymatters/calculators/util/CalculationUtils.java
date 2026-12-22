@@ -1,6 +1,7 @@
 package com.moneymatters.calculators.util;
 
 import java.math.BigDecimal;
+import java.math.MathContext;
 import java.math.RoundingMode;
 
 /**
@@ -38,8 +39,7 @@ public class CalculationUtils {
             );
         }
 
-        double result = Math.pow(base.doubleValue(), exponent);
-        return new BigDecimal(result).setScale(SCALE, ROUNDING);
+        return base.pow(exponent, MathContext.DECIMAL128).setScale(SCALE, ROUNDING);
     }
 
     /**

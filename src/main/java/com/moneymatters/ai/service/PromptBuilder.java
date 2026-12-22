@@ -10,7 +10,9 @@ import java.util.Map;
 @Component
 public class PromptBuilder {
 
-    private static final int MAX_CONTEXT_CHARS = 3000;
+    /** Short lists (assets, incomes, expenses) are sent whole; long ones (monthly schedules) only as a count. */
+    private static final int MAX_LIST_ITEMS = 12;
+    private static final int MAX_CONTEXT_CHARS = 8000;
 
     // ───────── Calculator explainer ─────────
 
@@ -18,7 +20,7 @@ public class PromptBuilder {
         return """
             You are MoneyMatters AI, a friendly Indian personal finance advisor.
             Explain financial calculations in simple, conversational English suited to Indian investors.
-            Use Indian context: rupees (INR), Indian inflation (~6%), comparable instruments (FD ~7%, Nifty50 ~14%).
+            Use Indian context: rupees (INR), Indian inflation (~6%), comparable instruments (FD ~7%, Nifty50 ~12%).
             Be encouraging, practical, and highlight key insights the user should act on.
             Always end with one actionable tip. Keep response under 220 words. Avoid emojis.
             """;
@@ -75,7 +77,7 @@ public class PromptBuilder {
                 Cover:
                 1. Whether the current allocation matches the target risk profile.
                 2. Which asset class is most over- or under-weight and the rebalancing action needed.
-                3. Tax implications of rebalancing in India (LTCG on equity above 1L, debt taxation).
+                3. Tax implications of rebalancing in India (LTCG on equity above 1.25L a year, debt taxation).
                 4. Whether the target allocation suits the investor's likely age/horizon.
                 5. One actionable rebalancing tip.
                 """;
@@ -140,7 +142,7 @@ public class PromptBuilder {
             You are MoneyMatters AI, an expert Indian stock market analyst and portfolio advisor.
             You have deep knowledge of NSE/BSE stocks, mutual funds, and Indian financial markets.
             Provide honest, data-driven analysis. Be direct about risks and concentration.
-            Use Indian financial context (Nifty50 ~14% long-term, FD ~7%, inflation ~6%).
+            Use Indian financial context (Nifty50 ~12% long-term, FD ~7%, inflation ~6%).
             Structure your response with clear numbered sections matching the user's request.
             Keep total response under 600 words. Avoid emojis. Do not give regulated investment advice
             in absolute terms — frame as observations and considerations.
@@ -229,7 +231,7 @@ public class PromptBuilder {
             2. TOP 2 PERFORMERS — name them and explain why they are doing well.
             3. TOP 2 RISKS — name them and explain what to watch or consider exiting.
             4. SECTOR / CONCENTRATION ANALYSIS — is the portfolio diversified? Any single-name or single-sector overweight?
-            5. RETURN CONTEXT — is the XIRR beating Nifty50 (~14%) and FD (~7%)?
+            5. RETURN CONTEXT — is the XIRR beating Nifty50 (~12%) and FD (~7%)?
             6. THREE ACTIONABLE RECOMMENDATIONS — specific buy more / hold / trim / exit calls with reasoning.
             7. ONE-LINE VERDICT.
             """);
@@ -281,7 +283,7 @@ public class PromptBuilder {
 
     private String stringify(Object v) {
         if (v == null) return "null";
-        if (v instanceof List<?> list) return "[" + list.size() + " items]";
+        if (v instanceof List<?> list) return list.size() <= MAX_LIST_ITEMS ? list.toString() : "[" + list.size() + " items]";
         if (v instanceof Map<?, ?> map) return "{" + map.size() + " fields}";
         return v.toString();
     }

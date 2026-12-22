@@ -39,6 +39,15 @@ public class AiRateLimiter {
         }
     }
 
+    /** Gives back the most recent request, for calls that produced no answer. */
+    public void refund(String userId) {
+        Deque<Instant> hits = userHits.get(userId);
+        if (hits == null) return;
+        synchronized (hits) {
+            hits.pollLast();
+        }
+    }
+
     public int remaining(String userId) {
         Deque<Instant> hits = userHits.get(userId);
         if (hits == null) return props.getMaxRequestsPerHour();

@@ -2,11 +2,13 @@ package com.moneymatters.calculators.service;
 
 import com.moneymatters.calculators.dto.RetirementPlanRequest;
 import com.moneymatters.calculators.dto.RetirementPlanResponse;
+import com.moneymatters.calculators.dto.YearlyRetirementProjection;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -63,6 +65,24 @@ public class RetirementPlannerServiceTest {
             .compareTo(new BigDecimal("1000")) > 0);
         assertTrue(response.getRecommendedMonthlySIP()
             .compareTo(new BigDecimal("50000")) < 0);
+    }
+
+    @Test
+    @DisplayName("The plan adds up: savings reach the target, and the target lasts exactly until life expectancy")
+    void projectionsMatchTheRecommendation() {
+        RetirementPlanResponse response = service.calculateRetirementPlan(new RetirementPlanRequest(
+            30, 60, 85, new BigDecimal("50000"), new BigDecimal("6"),
+            new BigDecimal("12"), new BigDecimal("8"), new BigDecimal("1000000")));
+
+        double required = response.getRequiredCorpusAtRetirement().doubleValue();
+        double saved = response.getPreRetirementProjections().get(29).getCorpusAtEnd().doubleValue();
+        assertEquals(required, saved, required * 0.0001);
+
+        List<YearlyRetirementProjection> after = response.getPostRetirementProjections();
+        assertTrue(after.get(23).getCorpusAtEnd().doubleValue() > 0, "money must not run out early");
+        assertEquals(0, after.get(24).getCorpusAtEnd().doubleValue(), required * 0.0001);
+        // expenses keep rising after retirement
+        assertTrue(after.get(24).getWithdrawalAmount().doubleValue() > 4 * after.get(0).getWithdrawalAmount().doubleValue());
     }
 
     @Test

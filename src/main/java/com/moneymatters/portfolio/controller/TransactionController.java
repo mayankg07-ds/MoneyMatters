@@ -111,7 +111,7 @@ public class TransactionController {
 
         userService.ensureUserExists(jwt.getSubject(), jwt.getClaimAsString("email"));
 
-        transactionService.deleteTransaction(transactionId);
+        transactionService.deleteTransaction(jwt.getSubject(), transactionId);
 
         return ResponseEntity.ok(new ApiResponse<>(true, null,
             "Transaction deleted successfully"));

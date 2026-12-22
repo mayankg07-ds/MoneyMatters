@@ -3,6 +3,7 @@ package com.moneymatters.ai.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moneymatters.ai.config.NvidiaProperties;
+import com.moneymatters.ai.exception.AiUnavailableException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -27,10 +28,15 @@ public class NemotronService {
         .connectTimeout(Duration.ofSeconds(10))
         .build();
 
+    /**
+     * @return the model's answer, never blank
+     * @throws AiUnavailableException on any failure. Failures must not look like answers: they would be
+     *         shown as analysis, cached, and charged against the user's hourly quota
+     */
     public String chat(String systemPrompt, String userPrompt) {
         if (props.getApiKey() == null || props.getApiKey().isBlank()) {
             log.warn("NVIDIA API key not configured");
-            return "AI is not configured on this server. Please set NVIDIA_API_KEY.";
+            throw new AiUnavailableException("AI features are not configured on this server.");
         }
 
         Map<String, Object> body = new LinkedHashMap<>();
@@ -56,18 +62,26 @@ public class NemotronService {
             HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
             if (res.statusCode() >= 400) {
                 log.error("Nemotron error {}: {}", res.statusCode(), res.body());
-                return "AI service returned an error (HTTP " + res.statusCode() + "). Please try again shortly.";
+                throw new AiUnavailableException("The AI service is not available right now. Please try again shortly.");
             }
             JsonNode root = mapper.readTree(res.body());
             JsonNode choice = root.path("choices").get(0);
             if (choice == null || choice.isMissingNode()) {
-                return "AI returned no response. Please try again.";
+                throw new AiUnavailableException("The AI returned no answer. Please try again.");
             }
             String content = choice.path("message").path("content").asText("");
-            return content.isBlank() ? "AI returned an empty response. Please try again." : content;
+            if (content.isBlank()) {
+                throw new AiUnavailableException("The AI returned an empty answer. Please try again.");
+            }
+            return content;
+        } catch (AiUnavailableException e) {
+            throw e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AiUnavailableException("The AI request was interrupted. Please try again.");
         } catch (Exception e) {
             log.error("Nemotron call failed", e);
-            return "AI analysis temporarily unavailable. Please try again in a moment.";
+            throw new AiUnavailableException("The AI service is not responding. Please try again in a moment.");
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.moneymatters.calculators.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -48,5 +49,16 @@ public class RetirementPlanRequest {
     @NotNull
     @PositiveOrZero(message = "Existing corpus cannot be negative")
     private BigDecimal existingCorpus;
-}
 
+    @JsonIgnore
+    @AssertTrue(message = "Retirement age must be greater than current age")
+    public boolean isRetirementAgeValid() {
+        return currentAge == null || retirementAge == null || retirementAge > currentAge;
+    }
+
+    @JsonIgnore
+    @AssertTrue(message = "Life expectancy cannot be less than retirement age")
+    public boolean isLifeExpectancyValid() {
+        return retirementAge == null || lifeExpectancy == null || lifeExpectancy >= retirementAge;
+    }
+}

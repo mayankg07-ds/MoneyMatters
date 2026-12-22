@@ -13,5 +13,7 @@ public class YearlyBreakdown {
     private BigDecimal yearlyContribution;
     private BigDecimal valueAtYearEnd;
     private BigDecimal valueAtMaturity; // valueAtYearEnd grown till final year
+    private BigDecimal cumulativeInvested; // everything paid in so far
+    private BigDecimal cumulativeValue;    // portfolio value at the end of this year
 }
 

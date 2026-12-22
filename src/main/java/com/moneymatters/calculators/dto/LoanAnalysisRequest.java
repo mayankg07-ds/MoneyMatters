@@ -1,5 +1,6 @@
 package com.moneymatters.calculators.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -27,5 +28,6 @@ public class LoanAnalysisRequest {
     private Integer tenureMonths;
 
     // Optional: Prepayment scenarios
-    private List<PrepaymentScenario> prepayments;
+    @Valid
+    private List<@NotNull PrepaymentScenario> prepayments;
 }

@@ -2,6 +2,7 @@ package com.moneymatters.portfolio.controller;
 
 import com.moneymatters.common.dto.ApiResponse;
 import com.moneymatters.portfolio.dto.PortfolioAnalyticsResponse;
+import com.moneymatters.portfolio.dto.PortfolioHistoryResponse;
 import com.moneymatters.portfolio.service.PortfolioAnalyticsService;
 import com.moneymatters.user.UserService;
 import lombok.RequiredArgsConstructor;
@@ -52,5 +53,19 @@ public class PortfolioAnalyticsController {
 
         return ResponseEntity.ok(new ApiResponse<>(true, analytics,
             "Portfolio analytics generated successfully"));
+    }
+
+    /** Portfolio value over time. Without startDate it begins at the first transaction. */
+    @GetMapping("/user/history")
+    public ResponseEntity<ApiResponse<PortfolioHistoryResponse>> getHistory(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        String clerkUserId = jwt.getSubject();
+        userService.ensureUserExists(clerkUserId, jwt.getClaimAsString("email"));
+
+        return ResponseEntity.ok(new ApiResponse<>(true,
+            analyticsService.getPortfolioHistory(clerkUserId, startDate),
+            "Portfolio history generated successfully"));
     }
 }

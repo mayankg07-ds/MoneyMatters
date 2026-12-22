@@ -400,7 +400,7 @@ public class PortfolioIntegrationTest {
 
     @Test
     @Order(13)
-    @DisplayName("13. Update Holding Quantity")
+    @DisplayName("13. Quantity comes from the transactions, so typing over it is refused; the name can change")
     void testUpdateHolding() throws Exception {
         HoldingRequest request = new HoldingRequest(
             Holding.AssetType.STOCK,
@@ -416,9 +416,20 @@ public class PortfolioIntegrationTest {
                 .with(mockJwt())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.success").value(false));
+
+        // After BUY 100, BUY 50 and SELL 120: 30 units of the 2,700 lot are left
+        request.setQuantity(new BigDecimal("30"));
+        request.setAvgBuyPrice(new BigDecimal("2700.00"));
+        request.setAssetName("Reliance Industries Ltd");
+        mockMvc.perform(put("/v1/portfolio/holdings/" + createdHoldingId)
+                .with(mockJwt())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true))
-            .andExpect(jsonPath("$.data.quantity").value(50.0));
+            .andExpect(jsonPath("$.data.assetName").value("Reliance Industries Ltd"))
+            .andExpect(jsonPath("$.data.quantity").value(30.0));
 
         System.out.println("✅ Test 13: Holding updated");
     }
@@ -461,15 +472,15 @@ public class PortfolioIntegrationTest {
 
     @Test
     @Order(15)
-    @DisplayName("15. Delete Transaction")
+    @DisplayName("15. A BUY that a later SELL depends on cannot be deleted")
     void testDeleteTransaction() throws Exception {
         if (createdTransactionId != null) {
             mockMvc.perform(delete("/v1/portfolio/transactions/" + createdTransactionId)
                     .with(mockJwt()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.success").value(false));
 
-            System.out.println("✅ Test 15: Transaction deleted");
+            System.out.println("✅ Test 15: Dependent transaction protected");
         }
     }
 

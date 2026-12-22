@@ -14,11 +14,8 @@ import java.util.List;
 @Slf4j
 public class AssetAllocationServiceImpl implements AssetAllocationService {
 
-   /*  @Override
-    public AssetAllocationResponse calculateRebalancing(AssetAllocationRequest request) {
-        // Implementation in Day 30
-        return null;
-    }*/
+    private static final BigDecimal DRIFT_TOLERANCE = BigDecimal.ONE; // percentage points
+
    @Override
 public AssetAllocationResponse calculateRebalancing(AssetAllocationRequest request) {
     log.info("Calculating asset allocation rebalancing");
@@ -37,7 +34,15 @@ public AssetAllocationResponse calculateRebalancing(AssetAllocationRequest reque
     List<AssetAllocationResponse.AssetAnalysis> analyses = new ArrayList<>();
     List<AssetAllocationResponse.RebalancingAction> actions = new ArrayList<>();
 
-    for (AssetAllocationRequest.TargetAllocation target : request.getTargetAllocations()) {
+    // Assets the user holds but gave no target for count as target 0%, otherwise they silently vanish
+    List<AssetAllocationRequest.TargetAllocation> targets = new ArrayList<>(request.getTargetAllocations());
+    for (AssetAllocationRequest.AssetClass held : request.getCurrentHoldings()) {
+        if (targets.stream().noneMatch(t -> t.getAssetName().equals(held.getAssetName()))) {
+            targets.add(new AssetAllocationRequest.TargetAllocation(held.getAssetName(), BigDecimal.ZERO));
+        }
+    }
+
+    for (AssetAllocationRequest.TargetAllocation target : targets) {
         String assetName = target.getAssetName();
         BigDecimal targetPercentage = target.getTargetPercentage();
 
@@ -45,8 +50,7 @@ public AssetAllocationResponse calculateRebalancing(AssetAllocationRequest reque
         BigDecimal currentValue = request.getCurrentHoldings().stream()
             .filter(h -> h.getAssetName().equals(assetName))
             .map(AssetAllocationRequest.AssetClass::getCurrentValue)
-            .findFirst()
-            .orElse(BigDecimal.ZERO);
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         // Calculate current %
         BigDecimal currentPercentage = CalculationUtils.safeDivide(
@@ -80,11 +84,12 @@ public AssetAllocationResponse calculateRebalancing(AssetAllocationRequest reque
         String recommendation;
         BigDecimal actionAmount = adjustmentNeeded.abs();
 
-        if (adjustmentNeeded.compareTo(new BigDecimal("100")) > 0) {
+        // Same 1% rule as "balanced" below, so the advice and the verdict can never disagree
+        if (drift.compareTo(DRIFT_TOLERANCE.negate()) <= 0) {
             action = "BUY";
             recommendation = String.format("Invest ₹%s more in %s", 
                 CalculationUtils.format(actionAmount), assetName);
-        } else if (adjustmentNeeded.compareTo(new BigDecimal("-100")) < 0) {
+        } else if (drift.compareTo(DRIFT_TOLERANCE) >= 0) {
             action = "SELL";
             recommendation = String.format("Redeem ₹%s from %s", 
                 CalculationUtils.format(actionAmount), assetName);
@@ -115,7 +120,7 @@ public AssetAllocationResponse calculateRebalancing(AssetAllocationRequest reque
 
     // Check if balanced (all drifts < 1%)
     boolean isBalanced = analyses.stream()
-        .allMatch(a -> a.getDrift().abs().compareTo(new BigDecimal("1")) < 0);
+        .allMatch(a -> a.getDrift().abs().compareTo(DRIFT_TOLERANCE) < 0);
 
     // Generate chart
     List<ChartPoint> chart = analyses.stream()

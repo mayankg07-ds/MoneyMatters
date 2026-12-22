@@ -10,15 +10,6 @@ spring:
           jwk-set-uri: ${CLERK_JWK_SET_URI:https://classic-quail-60.clerk.accounts.dev/.well-known/jwks.json}
           issuer-uri: ${CLERK_ISSUER_URI:https://classic-quail-60.clerk.accounts.dev}
 
-  # Cache Configuration
-  cache:
-    type: simple
-    cache-names:
-      - stockPrices
-      - portfolioAnalytics
-      - stockFundamentals
-      - aiPortfolioAnalysis
-
   # Database Configuration (PostgreSQL via environment variables)
   datasource:
     url: ${SPRING_DATASOURCE_URL:${DATABASE_URL:jdbc:postgresql://localhost:5432/moneymatters}}
@@ -31,6 +22,8 @@ spring:
 
   # JPA Configuration
   jpa:
+    # Release the DB connection before the response is written; AI calls would otherwise hold one for ~20s
+    open-in-view: false
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
       ddl-auto: update
@@ -64,7 +57,7 @@ app:
 nvidia:
   api-key: ${NVIDIA_API_KEY:}
   api-url: ${NVIDIA_API_URL:https://integrate.api.nvidia.com/v1/chat/completions}
-  model: ${NVIDIA_MODEL:nvidia/nemotron-3-super-120b-a12b}
+  model: ${NVIDIA_MODEL:nvidia/nemotron-3-ultra-550b-a55b}
   max-tokens: ${NVIDIA_MAX_TOKENS:1500}
   temperature: ${NVIDIA_TEMPERATURE:0.6}
 
@@ -79,21 +72,19 @@ server:
   servlet:
     context-path: /api
   error:
-    include-message: always
-    include-binding-errors: always
-    include-stacktrace: on-param
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
 
-# Management Endpoints
+# Management Endpoints: health only. Never expose "*": heapdump and env leak secrets, shutdown stops the app
 management:
   endpoints:
     web:
       exposure:
-        include: "*"
+        include: health
   endpoint:
     health:
-      show-details: when-authorized
-    shutdown:
-      enabled: true
+      show-details: never
 
 # Logging Configuration
 logging:

@@ -1,5 +1,6 @@
 package com.moneymatters.calculators.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
@@ -20,6 +21,17 @@ public class AssetAllocationRequest {
     @NotEmpty(message = "Target allocation required")
     @Valid
     private List<TargetAllocation> targetAllocations;
+
+    @JsonIgnore
+    @AssertTrue(message = "Target percentages must add up to 100")
+    public boolean isTargetTotalValid() {
+        if (targetAllocations == null) return true;
+        BigDecimal total = targetAllocations.stream()
+            .filter(t -> t != null && t.getTargetPercentage() != null)
+            .map(TargetAllocation::getTargetPercentage)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return total.subtract(new BigDecimal(100)).abs().compareTo(new BigDecimal("0.1")) <= 0; // 33.33 x 3 is fine
+    }
 
     @PositiveOrZero(message = "Fresh investment cannot be negative")
     private BigDecimal freshInvestment;
